@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { home, site } from '../data/content';
+import { ui } from '../data/ui';
+import { whatsappUrl } from '../lib/url';
+---
+<BaseLayout title={ui.offline.title} description={ui.offline.text} noindex>
+  <section class="container-x grid min-h-[60dvh] content-center gap-6 py-[var(--section)]">
+    <span class="offline-icon" aria-hidden="true"><Icon name="wifi-off" size={28} /></span>
+    <h1 class="t-display max-w-[14ch] text-navy">{ui.offline.title}</h1>
+    <p class="t-lead">{ui.offline.text}</p>
+    <div class="flex flex-col gap-3 sm:flex-row">
+      <button type="button" class="btn btn-primary" data-retry>
+        <Icon name="rotate-ccw" />
+        {ui.offline.retry}
+      </button>
+      <a href={whatsappUrl(site.whatsapp, site.whatsappMessage)} target="_blank" rel="noopener" class="btn btn-ghost">
+        <Icon name="whatsapp" />
+        {home.ctaSecondary}
+        <span class="sr-only">{ui.newTab}</span>
+      </a>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  // Sin onclick inline: la CSP lo bloquearía.
+  document.addEventListener('astro:page-load', () => {
+    const retry = document.querySelector<HTMLButtonElement>('[data-retry]');
+    if (!retry || retry.dataset.ready) return;
+    retry.dataset.ready = 'true';
+    retry.addEventListener('click', () => location.reload());
+  });
+</script>
+
+<style>
+  .offline-icon {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: var(--radius-md);
+    background: var(--color-tint);
+    color: var(--color-blue-ink);
+  }
+</style>

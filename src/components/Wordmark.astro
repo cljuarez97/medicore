@@ -1,0 +1,86 @@
+---
+// Logotipo: el símbolo (una «M» cuyo vértice central sostiene un punto, el núcleo, sobre un cuadrado de
+// esquinas suaves) + «MEDICORE» en Schibsted Grotesk y «Dr. Roger Cahuec · Medicina general». El nombre
+// es texto real (nítido a cualquier tamaño y parte del nombre accesible del enlace); el símbolo vive en
+// src/assets/brand/mark.svg.
+import mark from '../assets/brand/mark.svg?raw';
+import { href } from '../lib/url';
+import { site } from '../data/content';
+
+interface Props {
+  tone?: 'dark' | 'light';
+}
+const { tone = 'dark' } = Astro.props;
+---
+<a
+  href={href('/')}
+  class:list={['wordmark press inline-flex min-h-11 items-center no-underline', tone === 'light' && 'is-light']}
+>
+  <span class="wm-mark" aria-hidden="true" set:html={mark} />
+  <span class="wm-type">
+    <span class="wm-name">{site.shortName}</span>
+    <span class="wm-tag">{site.doctor.title} · Medicina general</span>
+  </span>
+  <span class="sr-only">, inicio</span>
+</a>
+
+<style>
+  .wordmark {
+    gap: 0.625rem;
+    color: var(--color-navy);
+  }
+  .wm-mark {
+    display: block;
+    width: 2.5rem;
+    flex: none;
+  }
+  .wm-mark :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .wm-type {
+    display: grid;
+    gap: 0.25rem;
+    line-height: 1;
+  }
+  .wm-name {
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--color-navy);
+  }
+  .wm-tag {
+    font-size: 0.75rem; /* 12px: solo como parte del logotipo */
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  @media (min-width: 64rem) {
+    .wm-mark {
+      width: 2.75rem;
+    }
+    .wm-name {
+      font-size: 1.4375rem;
+    }
+  }
+  /* Sobre azul oscuro: cuadrado blanco, «M» azul oscuro y núcleo azul (4.83 sobre blanco). */
+  .is-light,
+  .is-light .wm-name {
+    color: var(--color-white);
+  }
+  .is-light .wm-tag {
+    color: var(--color-mist);
+  }
+  .is-light :global(.mark-bg) {
+    fill: var(--color-white);
+  }
+  .is-light :global(.mark-m) {
+    stroke: var(--color-navy);
+  }
+  .is-light :global(.mark-core) {
+    fill: var(--color-blue);
+  }
+</style>

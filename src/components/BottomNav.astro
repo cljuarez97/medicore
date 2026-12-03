@@ -1,0 +1,183 @@
+---
+// Barra inferior tipo app (<1024px). Persiste entre navegaciones: aria-current y la píldora
+// se actualizan en el cliente tras cada `astro:after-swap`.
+import Icon from './Icon.astro';
+import type { IconName } from './icons/icons';
+import { nav } from '../data/content';
+import { ui } from '../data/ui';
+import { currentFor, href, isActive, routeOf } from '../lib/url';
+
+const iconFor: Record<string, IconName> = {
+  '/': 'house',
+  '/servicios/': 'stethoscope',
+  '/visitanos/': 'map-pin',
+  '/agendar/': 'calendar-check',
+};
+
+const route = routeOf(Astro.url.pathname);
+const activeIndex = nav.findIndex((item) => isActive(item.href, route));
+const ctaHref = nav[nav.length - 1]!.href;
+---
+<nav
+  aria-label={ui.bottomNav}
+  class="bottom-nav fixed inset-x-0 bottom-0 z-40 lg:hidden"
+  transition:persist="bottom-nav"
+  data-bottom-nav
+>
+  <div class="bn-track" style={`--i:${Math.max(activeIndex, 0)};--n:${nav.length}`} data-has-active={activeIndex >= 0 ? 'true' : 'false'}>
+    <span class="bn-pill" aria-hidden="true"></span>
+    <ul class="bn-list">
+      {
+        nav.map((item) => {
+          const cta = item.href === ctaHref;
+          return (
+            <li>
+              <a
+                href={href(item.href)}
+                data-route={item.href}
+                aria-current={currentFor(item.href, route)}
+                class:list={['bn-item', { 'bn-cta': cta }]}
+              >
+                <span class="bn-icon">
+                  <Icon name={iconFor[item.href] ?? 'house'} />
+                </span>
+                <span class="bn-label">{item.short}</span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</nav>
+
+<script>
+  import { currentFor, routeOf } from '../lib/url';
+
+  function sync() {
+    const navEl = document.querySelector<HTMLElement>('[data-bottom-nav]');
+    if (!navEl) return;
+    const track = navEl.querySelector<HTMLElement>('.bn-track');
+    const route = routeOf(location.pathname);
+    const links = [...navEl.querySelectorAll<HTMLAnchorElement>('a[data-route]')];
+    let active = -1;
+    links.forEach((a, i) => {
+      const current = currentFor(a.dataset.route ?? '', route);
+      if (current) {
+        a.setAttribute('aria-current', current);
+        active = i;
+      } else {
+        a.removeAttribute('aria-current');
+      }
+    });
+    if (track) {
+      track.dataset.hasActive = active >= 0 ? 'true' : 'false';
+      if (active >= 0) track.style.setProperty('--i', String(active));
+    }
+  }
+
+  document.addEventListener('astro:after-swap', sync);
+  document.addEventListener('astro:page-load', sync);
+</script>
+
+<style>
+  .bottom-nav {
+    background: var(--color-white);
+    border-top: 1px solid var(--color-line);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -8px 24px -18px color-mix(in oklab, var(--color-navy) 30%, transparent);
+  }
+  .bn-track {
+    --pad: 0.25rem;
+    position: relative;
+    height: 4rem;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding-inline: var(--pad);
+  }
+  .bn-list {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    height: 100%;
+  }
+  /* Píldora activa: una columna del ancho útil, se desliza solo con transform. */
+  .bn-pill {
+    position: absolute;
+    top: 0.375rem;
+    bottom: 0.375rem;
+    left: var(--pad);
+    width: calc((100% - var(--pad) * 2) / var(--n));
+    border-radius: 0.875rem;
+    background: var(--color-tint);
+    transform: translateX(calc(var(--i, 0) * 100%));
+    transition:
+      transform 320ms var(--ease-out-expo),
+      opacity var(--dur-state) var(--ease-out-quart);
+  }
+  /* La píldora sola apenas contrasta con la barra: una marca blue-ink (6.68 sobre white) señala la página actual. */
+  .bn-pill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 1.75rem;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--color-blue-ink);
+    transform: translateX(-50%);
+  }
+  .bn-track[data-has-active='false'] .bn-pill {
+    opacity: 0;
+  }
+  .bn-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    height: 100%;
+    min-height: 44px;
+    color: var(--color-muted);
+    text-decoration: none;
+    transition: transform var(--dur-press) var(--ease-out-quart);
+  }
+  .bn-item:active {
+    transform: scale(0.96);
+  }
+  .bn-item:focus-visible {
+    outline-offset: -4px;
+    border-radius: 0.875rem;
+  }
+  .bn-item[aria-current] {
+    color: var(--color-navy);
+  }
+  .bn-item[aria-current] .bn-label {
+    font-weight: 700;
+  }
+  .bn-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 1.75rem;
+    border-radius: 0.625rem;
+  }
+  .bn-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  /* "Agendar" siempre destacado: cuadro azul (blanco encima, 4.83). */
+  .bn-cta {
+    color: var(--color-navy);
+  }
+  .bn-cta .bn-icon {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+  .bn-cta .bn-label {
+    font-weight: 600;
+  }
+</style>

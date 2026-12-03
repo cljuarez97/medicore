@@ -1,0 +1,13 @@
+---
+// Marcador de sección: un filete corto que termina en el núcleo del logotipo. Decorativo; con `reveal`
+// el filete crece hacia el núcleo al entrar en vista.
+interface Props {
+  reveal?: boolean;
+  class?: string;
+}
+const { reveal = false, class: className } = Astro.props;
+---
+<div class:list={['marker', className]} aria-hidden="true" data-reveal={reveal ? 'fade' : undefined}>
+  <span class="marker-line"></span>
+  <span class="marker-node"></span>
+</div>

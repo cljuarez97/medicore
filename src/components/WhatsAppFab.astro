@@ -1,0 +1,41 @@
+---
+// Solo ≥1024px: en móvil chocaría con la barra inferior (ahí WhatsApp vive en los CTA).
+import Icon from './Icon.astro';
+import { site } from '../data/content';
+import { ui } from '../data/ui';
+import { whatsappUrl } from '../lib/url';
+---
+<aside aria-label={ui.whatsappFab}>
+  <a
+    href={whatsappUrl(site.whatsapp, site.whatsappMessage)}
+    target="_blank"
+    rel="noopener"
+    class="wa-fab press fixed right-6 bottom-6 z-30 hidden size-14 items-center justify-center rounded-full bg-navy text-white lg:flex"
+    aria-label={`${ui.whatsappFab} ${ui.newTab}`}
+    transition:persist="wa-fab"
+  >
+    <Icon name="whatsapp" size={24} />
+  </a>
+</aside>
+
+<style>
+  .wa-fab {
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-white) 30%, transparent),
+      var(--shadow-float);
+    transition:
+      transform var(--dur-press) var(--ease-out-quart),
+      background-color var(--dur-state) var(--ease-out-quart);
+  }
+  /* Anillo de foco a dos tonos: el FAB flota sobre fondos claros y oscuros. */
+  .wa-fab:focus-visible {
+    outline: 2px solid var(--color-white);
+    outline-offset: 2px;
+    box-shadow:
+      0 0 0 6px var(--color-navy-deep),
+      var(--shadow-float);
+  }
+  .wa-fab:hover {
+    background: var(--color-blue);
+  }
+</style>

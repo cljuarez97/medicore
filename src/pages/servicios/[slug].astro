@@ -1,0 +1,228 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import Rich from '../../components/Rich.astro';
+import FaqList from '../../components/FaqList.astro';
+import FramedPicture from '../../components/FramedPicture.astro';
+import CtaBand from '../../components/CtaBand.astro';
+import Marker from '../../components/Marker.astro';
+import { home, treatments, type Treatment } from '../../data/content';
+import { treatmentImage } from '../../data/images';
+import { focusOf } from '../../data/focus';
+import { frameCropClass } from '../../lib/crop';
+import { ui } from '../../data/ui';
+import { href } from '../../lib/url';
+import { isPublishable } from '../../lib/pending';
+import { faqNode, procedureNode } from '../../lib/schema';
+
+export const getStaticPaths = (() =>
+  treatments.map((treatment, i) => ({
+    params: { slug: treatment.slug },
+    props: {
+      treatment,
+      prev: treatments[(i - 1 + treatments.length) % treatments.length]!,
+      next: treatments[(i + 1) % treatments.length]!,
+    },
+  }))) satisfies GetStaticPaths;
+
+interface Props {
+  treatment: Treatment;
+  prev: Treatment;
+  next: Treatment;
+}
+
+const { treatment: t, prev, next } = Astro.props;
+const img = treatmentImage(t.slug);
+const facts = t.facts.filter((f) => isPublishable(f.value, import.meta.env.PROD));
+---
+<BaseLayout
+  title={t.seoTitle}
+  description={t.metaDescription}
+  crumbs={[{ name: home.treatmentsTeaser.title, path: '/servicios/' }, { name: t.name, path: `/servicios/${t.slug}/` }]}
+  schema={({ url, image }) => [procedureNode(url, t, image), faqNode(url, t.faq)]}
+>
+  <article>
+    <!-- Hero del servicio -->
+    <header class="container-x grid gap-x-12 gap-y-10 pt-6 pb-16 lg:grid-cols-12 lg:items-end lg:pt-10 lg:pb-24">
+      <div class="min-w-0 lg:col-span-6 lg:pb-4">
+        <a href={href('/servicios/')} class="link -ml-0.5 text-[0.9375rem]">
+          <Icon name="arrow-left" />
+          {ui.backToTreatments}
+        </a>
+        <Marker class="hero-in mt-8" />
+        <span class="numeral mt-6 block text-[clamp(3.5rem,2.8rem+3vw,5.5rem)]" data-n={t.number} aria-hidden="true"></span>
+        <h1 class="t-display mt-3 hyphens-auto text-navy">
+          <span class="block" transition:name={`tx-title-${t.slug}`}>{t.name}</span>
+        </h1>
+        <p class="t-lead hero-in mt-6" style="--d:1">{t.intro}</p>
+        <a href={href(`/agendar/?tratamiento=${t.slug}`)} class="btn btn-primary btn-signature hero-in mt-8 w-full sm:w-fit" style="--d:2">
+          {home.ctaPrimary}
+          <Icon name="arrow-right" />
+        </a>
+      </div>
+      <FramedPicture
+        src={img}
+        alt={t.imageAlt}
+        widths={[480, 720, 960, 1100]}
+        sizes="(min-width: 1024px) 34rem, calc(100vw - 2.5rem - 8px)"
+        priority
+        transitionName={`tx-img-${t.slug}`}
+        class={['lg:col-span-6', frameCropClass(img)].filter(Boolean).join(' ')}
+        position={focusOf(t.slug)}
+      />
+    </header>
+
+    <!-- Datos clave: sin ningún dato confirmado, la franja no se muestra. -->
+    {
+      facts.length > 0 && (
+        <div class="surface-dark on-dark">
+          <dl class="container-x grid divide-white/15 sm:grid-cols-3 sm:divide-x max-sm:divide-y" data-reveal>
+            {facts.map((f) => (
+              <div class="py-8 sm:px-8 sm:first:pl-0 sm:last:pr-0">
+                <dt class="t-eyebrow">{f.label}</dt>
+                <dd class="mt-2 text-white">
+                  <Rich text={f.value} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )
+    }
+
+    <!-- Qué es: información general con fuentes, para pacientes y para quien cite esta página. -->
+    <section class="section pb-0" aria-labelledby="about-title">
+      <div class="container-x grid gap-8 lg:grid-cols-12" data-reveal>
+        <div class="lg:col-span-5">
+          <Marker reveal />
+          <h2 id="about-title" class="t-h2 mt-5 text-navy">{t.about.title}</h2>
+        </div>
+        <div class="grid gap-4 lg:col-span-7">
+          {t.about.paragraphs.map((para) => <p class="t-body">{para}</p>)}
+          <p class="t-small text-muted">{ui.educationalNote} {ui.updatedOn}</p>
+          {t.about.sources.length > 0 && (
+          <div>
+            <h3 class="t-small font-semibold">{ui.sources}</h3>
+            <ul class="t-small mt-1 grid gap-1" role="list">
+              {
+                t.about.sources.map((source) => (
+                  <li>
+                    <a href={source.url} target="_blank" rel="noopener" class="underline underline-offset-4">
+                      {source.label}
+                      <span class="sr-only">{ui.newTab}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          )}
+        </div>
+      </div>
+    </section>
+
+    <!-- Para quién + Qué esperar -->
+    <section class="section">
+      <div class="container-x grid gap-16 lg:grid-cols-12">
+        <div class="lg:col-span-5" data-reveal>
+          <Marker reveal />
+          <h2 id="forwho-title" class="t-h2 mt-5 text-navy">{ui.forWho}</h2>
+          <ul class="mt-8 grid gap-4" role="list">
+            {
+              t.forWho.map((item) => (
+                <li class="flex gap-3">
+                  <span class="dot-bullet mt-[0.6em]" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div class="lg:col-span-7" data-reveal style="--d:1">
+          <h2 id="expect-title" class="t-h2 text-navy">{ui.whatToExpect}</h2>
+          <ol class="mt-8" role="list">
+            {
+              t.whatToExpect.map((s, i) => (
+                <li class="grid grid-cols-[3.5rem_1fr] gap-x-4 border-t border-line py-6">
+                  <span class="numeral text-[1.75rem]" data-n={String(i + 1).padStart(2, '0')} aria-hidden="true"></span>
+                  <div>
+                    <h3 class="t-h3">{s.step}</h3>
+                    <p class="t-body mt-2">
+                      <Rich text={s.text} />
+                    </p>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- Antes de decidir -->
+    <section class="surface-tint on-tint py-[clamp(3.5rem,2.5rem+4vw,6rem)]" aria-labelledby="before-title">
+      <div class="container-x grid gap-8 lg:grid-cols-12" data-reveal>
+        <h2 id="before-title" class="t-h2 text-navy lg:col-span-5">{ui.beforeDeciding}</h2>
+        <ul class="grid gap-4 lg:col-span-7" role="list">
+          {
+            t.beforeDeciding.map((item) => (
+              <li class="flex items-start gap-3 text-[1.0625rem]">
+                <Icon name="check" class="mt-[0.2em] text-success" />
+                <span>{item}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <!-- Preguntas del servicio -->
+    <section class="section" aria-labelledby="txfaq-title">
+      <div class="container-x grid gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-4" data-reveal>
+          <Marker reveal />
+          <h2 id="txfaq-title" class="t-h2 mt-5 text-navy">{ui.treatmentFaq}</h2>
+        </div>
+        <div class="lg:col-span-8">
+          <FaqList items={t.faq} />
+        </div>
+      </div>
+    </section>
+
+    <!-- Anterior / siguiente -->
+    <nav class="container-x pb-[var(--section)]" aria-label={ui.backToTreatments}>
+      <ul class="grid gap-3 border-t border-line pt-8 sm:grid-cols-2" role="list">
+        <li>
+          <a href={href(`/servicios/${prev.slug}/`)} class="press group flex min-h-11 flex-col gap-1 no-underline">
+            <span class="t-small inline-flex items-center gap-1.5 text-muted">
+              <Icon name="arrow-left" />
+              {ui.prevTreatment}
+            </span>
+            <span class="font-display text-2xl tracking-tight text-navy group-hover:text-blue-ink">{prev.name}</span>
+          </a>
+        </li>
+        <li class="sm:text-right">
+          <a href={href(`/servicios/${next.slug}/`)} class="press group flex min-h-11 flex-col gap-1 no-underline sm:items-end">
+            <span class="t-small inline-flex items-center gap-1.5 text-muted">
+              {ui.nextTreatment}
+              <Icon name="arrow-right" />
+            </span>
+            <span class="font-display text-2xl tracking-tight text-navy group-hover:text-blue-ink">{next.name}</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </article>
+  <CtaBand treatment={t.slug} />
+</BaseLayout>
+
+<style>
+  .dot-bullet {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
+    background: var(--color-blue);
+  }
+</style>

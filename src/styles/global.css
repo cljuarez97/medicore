@@ -1,0 +1,758 @@
+@import 'tailwindcss';
+
+/*
+ * MEDICORE · Dr. Roger Cahuec — consultorio de medicina general. Claro, sereno y preciso, de la misma
+ * familia que la app del sistema: azul oscuro como tinta de marca y de las secciones oscuras, azul
+ * secundario como acento (botón principal, iconos, numerales), gris claro de fondo y blanco en las
+ * superficies. Verde solo para estados positivos y rojo solo para alertas. Formas: el cuadrado de
+ * esquinas suaves del logotipo (fotos, paneles, opciones) y el «núcleo» del logotipo (un punto con
+ * anillos concéntricos) como único ornamento.
+ *
+ * Contraste WCAG 2.2 calculado (luminancia relativa). AA: texto normal ≥4.5, grande (≥24px o ≥18.66px
+ * en negrita) ≥3, componentes gráficos y bordes de campos ≥3.
+ *
+ * Sobre fondos claros                 white    fog   tint
+ *   ink        #12232E  texto      16.08  14.82  13.65
+ *   navy       #173C52  marca      11.64  10.72   9.88
+ *   blue-ink   #1C6380  enlaces     6.68   6.15   5.67
+ *   muted      #4A5F6C  2.º         6.68   6.15   5.67
+ *   success    #1D7348  estado      5.84   5.38   4.95   (5.03 sobre success-soft)
+ *   danger     #B42318  alerta      6.57   6.06   5.58   (5.65 sobre danger-soft)
+ *   blue       #287A9B  acento      4.83   4.45*  4.10*
+ *   field      #768A97  bordes      3.59   3.31   3.05   (WCAG 1.4.11, ≥3)
+ *   line       #D6E0E6  filetes     1.34   1.24   1.14   (solo decorativo, nunca única señal)
+ *   * `blue` sobre fog o tint solo en texto ≥24px, iconos y numerales decorativos. Texto pequeño azul:
+ *     `blue-ink`.
+ *
+ * Sobre fondos oscuros                  navy   navy-deep   blue
+ *   white      #FFFFFF               11.64       15.37   4.83
+ *   fog        #F3F6F8               10.72       14.16   4.45*
+ *   mist       #C3D5DF  2.º           7.70       10.18   3.20*
+ *   sky        #9FD3E6  acento        7.17        9.47   2.98*
+ *   * Sobre `blue` solo texto white (botón principal).
+ *
+ * Botones: white sobre blue 4.83 (hover navy 11.64) · navy sobre white 11.64. Seleccionado en /agendar/:
+ * blue frente al white sin seleccionar 4.83 (≥3), con la cifra en negrita. Anillo de foco blue-ink sobre
+ * claros (≥5.67) y sky sobre oscuros (≥7.17). El núcleo del logotipo: sky sobre navy 7.17.
+ */
+@theme {
+  --color-*: initial;
+  --color-navy: #173c52;
+  --color-navy-deep: #0e2738;
+  --color-blue: #287a9b;
+  --color-blue-ink: #1c6380;
+  --color-sky: #9fd3e6;
+  --color-white: #ffffff;
+  --color-fog: #f3f6f8;
+  --color-tint: #e4eef3;
+  --color-ink: #12232e;
+  --color-muted: #4a5f6c;
+  --color-field: #768a97;
+  --color-line: #d6e0e6;
+  --color-mist: #c3d5df;
+  --color-success: #1d7348;
+  --color-success-soft: #e2f2e9;
+  --color-danger: #b42318;
+  --color-danger-soft: #fbeae8;
+
+  --font-display: 'Schibsted Grotesk', 'Schibsted Grotesk Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Figtree Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --container: 72rem;
+  --gutter: clamp(1.25rem, 0.8rem + 2.2vw, 2.5rem);
+  --section: clamp(4rem, 3rem + 5vw, 8rem);
+  --bottom-bar: calc(4rem + env(safe-area-inset-bottom, 0px));
+  /* Radios: los del cuadrado del logotipo, a tres escalas. */
+  --radius-lg: clamp(1.25rem, 0.9rem + 1.4vw, 2rem);
+  --radius-md: 0.875rem;
+  --radius-sm: 0.5rem;
+  --radius-field: 10px;
+  --dur-press: 120ms;
+  --dur-state: 240ms;
+  /* Sombra única para lo que flota (barra inferior, tarjeta del hero, botón de WhatsApp). */
+  --shadow-float: 0 1px 2px color-mix(in oklab, var(--color-navy) 8%, transparent),
+    0 12px 32px -16px color-mix(in oklab, var(--color-navy) 35%, transparent);
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    background: var(--color-fog);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-bottom: calc(var(--bottom-bar) + 1rem);
+    scroll-padding-top: 1rem;
+  }
+  body {
+    font-size: 1.0625rem; /* 17px */
+    line-height: 1.65;
+    min-height: 100dvh;
+    /* La barra inferior fija no debe tapar contenido ni foco (WCAG 2.4.11). */
+    padding-bottom: var(--bottom-bar);
+    overflow-x: clip;
+  }
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-bottom: 1rem;
+    }
+    body {
+      padding-bottom: 0;
+    }
+  }
+  ::selection {
+    background: var(--color-navy);
+    color: var(--color-white);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blue-ink);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  /* Sobre azul oscuro el anillo pasa a celeste (7.17 sobre navy). */
+  .on-dark :focus-visible {
+    outline-color: var(--color-sky);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+  a {
+    color: inherit;
+  }
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+  button,
+  a,
+  summary,
+  label,
+  select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* ---------- Tipografía ----------
+   Schibsted Grotesk 600 (grotesca de periódico, firme y legible a cualquier tamaño) para titulares e
+   interfaz destacada; Figtree para lectura. Un solo archivo de Schibsted. Escala con razón ≈1.25-1.5
+   entre pasos; titulares fluidos, cuerpo fijo. Las cifras van tabulares: horarios, pasos y fechas
+   se alinean como en un expediente. */
+@layer components {
+  .t-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.375rem, 1.8rem + 3vw, 4.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.03em;
+  }
+  .t-h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.875rem, 1.5rem + 1.9vw, 2.875rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .t-h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .t-lead {
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
+    line-height: 1.55;
+    max-width: 58ch;
+  }
+  .t-body {
+    max-width: 62ch;
+  }
+  /* Etiqueta: versalitas espaciadas en azul de texto. Máximo una por sección. */
+  .t-eyebrow {
+    font-size: 0.8125rem; /* 13px */
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    line-height: 1.4;
+    color: var(--color-blue-ink);
+  }
+  .t-small {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  /* Numerales: cifras tabulares en azul, decorativas (aria-hidden). El texto va en data-n y se pinta con
+     ::before: es ornamento, no contenido, así que no entra en el árbol de accesibilidad. */
+  .numeral {
+    font-family: var(--font-display);
+    font-weight: 600;
+    color: var(--color-blue);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  .numeral::before {
+    content: attr(data-n);
+  }
+
+  /* Datos pendientes: visibles en desarrollo, nunca en producción (Rich.astro). */
+  .pending {
+    background: none;
+    color: var(--color-muted);
+    font-style: italic;
+    font-size: 0.92em;
+    text-decoration: underline dotted color-mix(in oklab, var(--color-danger) 60%, transparent);
+    text-underline-offset: 0.2em;
+  }
+  .on-dark .pending {
+    color: var(--color-mist);
+  }
+
+  /* ---------- Layout ---------- */
+  .container-x {
+    width: 100%;
+    max-width: calc(var(--container) + var(--gutter) * 2);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .section {
+    padding-block: var(--section);
+  }
+  .rule {
+    height: 1px;
+    background: var(--color-line);
+    border: 0;
+  }
+
+  /* ---------- Botones: esquinas del logotipo, objetivo táctil ≥48px ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform var(--dur-press) var(--ease-out-quart),
+      background-color var(--dur-state) var(--ease-out-quart),
+      box-shadow var(--dur-state) var(--ease-out-quart),
+      color var(--dur-state) var(--ease-out-quart);
+  }
+  .btn-primary {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+  .btn-primary:hover {
+    background: var(--color-navy);
+  }
+  .btn-ghost {
+    color: var(--color-navy);
+    box-shadow: inset 0 0 0 1px var(--color-field);
+  }
+  .btn-ghost:hover {
+    box-shadow: inset 0 0 0 1px var(--color-navy);
+    background: color-mix(in oklab, var(--color-navy) 5%, transparent);
+  }
+  .btn-light {
+    background: var(--color-white);
+    color: var(--color-navy);
+  }
+  .btn-light:hover {
+    background: var(--color-tint);
+  }
+  .btn[disabled],
+  .btn[aria-disabled='true'] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    font-weight: 600;
+    color: var(--color-blue-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+    text-decoration-color: color-mix(in oklab, var(--color-blue-ink) 35%, transparent);
+    transition: text-decoration-color var(--dur-state) var(--ease-out-quart);
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+  .link .icon {
+    transition: transform var(--dur-state) var(--ease-out-quart);
+  }
+  .link:hover .icon-forward {
+    transform: translateX(3px);
+  }
+  .press {
+    transition: transform var(--dur-press) var(--ease-out-quart);
+  }
+  .btn:active,
+  .press:active {
+    transform: scale(0.98);
+  }
+
+  .icon {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  /* ---------- Foto enmarcada ---------- */
+  .frame {
+    position: relative;
+  }
+  .frame-media {
+    display: block;
+    aspect-ratio: var(--ratio, auto);
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-tint);
+  }
+  .frame-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+  }
+  /* Fotos verticales (frameCropClass): 4:5 en móvil, 1:1 desde 1024px, para que no ocupen
+     más de una pantalla. El punto focal (--focus) mantiene el sujeto dentro del recorte. */
+  .frame-tall .frame-media {
+    aspect-ratio: 4 / 5;
+  }
+  @media (min-width: 64rem) {
+    .frame-tall .frame-media {
+      aspect-ratio: 1 / 1;
+    }
+  }
+
+  /* ---------- Formularios ---------- */
+  .field-label {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9375rem;
+    margin-bottom: 0.375rem;
+  }
+  .field-label .optional {
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .field {
+    display: block;
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.75rem 0.875rem;
+    background: var(--color-white);
+    color: var(--color-ink);
+    border: 1px solid var(--color-field);
+    border-radius: var(--radius-field);
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1.4;
+    transition:
+      border-color var(--dur-state) var(--ease-out-quart),
+      box-shadow var(--dur-state) var(--ease-out-quart);
+  }
+  .field:hover {
+    border-color: var(--color-muted);
+  }
+  .field:focus-visible {
+    outline: none;
+    border-color: var(--color-blue-ink);
+    box-shadow: 0 0 0 1px var(--color-blue-ink), 0 0 0 4px color-mix(in oklab, var(--color-blue) 22%, transparent);
+  }
+  .field[aria-invalid='true'] {
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 1px var(--color-danger);
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231C6380' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+  }
+  textarea.field {
+    min-height: 7.5rem;
+    resize: vertical;
+  }
+  .field-error {
+    display: flex;
+    gap: 0.375rem;
+    align-items: flex-start;
+    margin-top: 0.375rem;
+    font-size: 0.9375rem;
+    color: var(--color-danger);
+  }
+  .field-error[hidden] {
+    display: none;
+  }
+  .field-error .icon {
+    width: 18px;
+    height: 18px;
+    margin-top: 0.15em;
+  }
+
+  /* Oculto visualmente, disponible para lectores de pantalla. */
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* ---------- FAQ: <details> con aparición del contenido ---------- */
+@layer components {
+  .faq-item {
+    border-top: 1px solid var(--color-line);
+  }
+  .faq-item:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .faq-item summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.5rem;
+    padding-block: 1rem;
+    font-weight: 600;
+    font-size: 1.0625rem;
+    line-height: 1.4;
+    cursor: pointer;
+    list-style: none;
+  }
+  .faq-item summary::-webkit-details-marker {
+    display: none;
+  }
+  .faq-item summary:hover {
+    color: var(--color-blue-ink);
+  }
+  .faq-icon {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: none;
+    border-radius: var(--radius-sm);
+    color: var(--color-navy);
+    box-shadow: inset 0 0 0 1px var(--color-field);
+    transition:
+      background-color var(--dur-state) var(--ease-out-quart),
+      color var(--dur-state) var(--ease-out-quart);
+  }
+  .faq-icon .icon {
+    transition: transform var(--dur-state) var(--ease-out-quart);
+  }
+  .faq-item[open] .faq-icon {
+    background: var(--color-navy);
+    color: var(--color-white);
+    box-shadow: none;
+  }
+  .faq-item[open] .faq-icon .icon {
+    transform: rotate(45deg);
+  }
+  /* El alto cambia al instante y solo el contenido se anima (transform/opacity):
+     animar el alto recalcularía el layout de todo lo de abajo en cada cuadro. */
+  .faq-item[open] .faq-body > div,
+  .details-reveal[open] .details-reveal-body {
+    animation: details-in 240ms var(--ease-out-quart);
+  }
+  .faq-item:not([open]) summary:hover .faq-icon {
+    background: color-mix(in oklab, var(--color-navy) 6%, transparent);
+  }
+  .on-tint .faq-item {
+    border-color: color-mix(in oklab, var(--color-field) 45%, transparent);
+  }
+  .faq-body > div {
+    padding-bottom: 1.25rem;
+    padding-right: 3rem;
+    color: var(--color-ink);
+    max-width: 62ch;
+  }
+}
+
+/* ---------- Transiciones de página (ClientRouter) ---------- */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes page-in-back {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-group(*) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* ---------- Superficies ---------- */
+@layer components {
+  .surface-white {
+    background-color: var(--color-white);
+  }
+  .surface-tint {
+    background-color: var(--color-tint);
+  }
+  .surface-dark {
+    background-color: var(--color-navy);
+    color: var(--color-white);
+  }
+  .surface-deep {
+    background-color: var(--color-navy-deep);
+    color: var(--color-white);
+  }
+
+  /* Núcleo: anillos concéntricos alrededor de un punto, como el del logotipo. Fondo pintado una vez
+     (sin animar ni fijar): no cuesta nada al hacer scroll. Se coloca con un pseudo-elemento. */
+  .rings {
+    --ring: color-mix(in oklab, var(--color-blue) 22%, transparent);
+    background:
+      radial-gradient(circle, var(--ring-core, var(--color-blue)) 0 7px, transparent 7.5px),
+      repeating-radial-gradient(circle, transparent 0 38px, var(--ring) 38px 39px, transparent 39.5px 56px);
+    -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 70%);
+    mask-image: radial-gradient(circle, #000 35%, transparent 70%);
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .on-dark .rings {
+    --ring: color-mix(in oklab, var(--color-sky) 20%, transparent);
+    --ring-core: var(--color-sky);
+  }
+
+  /* Sobre azul oscuro el acento pequeño pasa a celeste (7.17). */
+  .on-dark .t-eyebrow {
+    color: var(--color-sky);
+  }
+  .on-dark .numeral {
+    color: var(--color-sky);
+  }
+  .on-dark .link {
+    color: var(--color-white);
+    text-decoration-color: color-mix(in oklab, var(--color-sky) 80%, transparent);
+  }
+  .on-dark .link:hover {
+    text-decoration-color: var(--color-white);
+  }
+  .on-dark .btn-ghost {
+    color: var(--color-white);
+    box-shadow: inset 0 0 0 1px var(--color-mist);
+  }
+  .on-dark .btn-ghost:hover {
+    background: color-mix(in oklab, var(--color-white) 10%, transparent);
+  }
+
+  /* ---------- CTA principal ---------- */
+  .btn-primary,
+  .btn-light {
+    box-shadow: 0 10px 22px -16px color-mix(in oklab, var(--color-navy) 90%, transparent);
+  }
+  .btn-primary .icon,
+  .btn-light .icon {
+    transition: transform var(--dur-state) var(--ease-out-quart);
+  }
+  .btn-primary:hover .icon,
+  .btn-light:hover .icon {
+    transform: translateX(3px);
+  }
+  .btn-signature {
+    min-height: 3.5rem;
+    padding-inline: 1.75rem;
+    font-size: 1.0625rem;
+  }
+
+  /* ---------- Marcador: filete corto que termina en el núcleo del logotipo ---------- */
+  .marker {
+    display: flex;
+    align-items: center;
+    color: var(--color-blue);
+  }
+  .marker-line {
+    height: 2px;
+    width: 2.5rem;
+    border-radius: 2px;
+    background: currentColor;
+    transform-origin: left center;
+  }
+  .marker-node {
+    width: 0.625rem;
+    height: 0.625rem;
+    flex: none;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 0 4px color-mix(in oklab, currentColor 18%, transparent);
+  }
+  .on-dark .marker {
+    color: var(--color-sky);
+  }
+
+  /* Encabezado de página interior: banda tint con el núcleo a la derecha (desde 1024px; en tablet
+     cruzaría el texto). */
+  .page-head {
+    position: relative;
+    overflow: clip;
+    isolation: isolate;
+  }
+  .page-head-rings {
+    position: absolute;
+    z-index: -1;
+    display: none;
+    right: clamp(-12rem, -4rem - 8vw, -6rem);
+    top: 50%;
+    width: 36rem;
+    aspect-ratio: 1;
+    translate: 0 -50%;
+  }
+  @media (min-width: 64rem) {
+    .page-head-rings {
+      display: block;
+    }
+  }
+
+  /* Paso numerado: cifra azul sobre un cuadrado tint de esquinas suaves. */
+  .step-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: var(--radius-md);
+    background: var(--color-tint);
+  }
+}
+
+/* ---------- Revelado al hacer scroll ----------
+   Solo se oculta si hay JS (clase .js en <html>, la pone un script inline) y el usuario no pide
+   movimiento reducido. Sin JS o con reduce, todo está visible desde el principio. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition:
+      opacity 700ms var(--ease-out-quart),
+      transform 900ms var(--ease-out-expo);
+    transition-delay: calc(var(--d, 0) * 90ms);
+  }
+  .js [data-reveal='fade'] {
+    transform: none;
+  }
+  .js [data-reveal].is-in {
+    opacity: 1;
+    transform: none;
+  }
+  /* El filete del marcador crece hacia el núcleo al aparecer su sección. */
+  .js [data-reveal] .marker-line,
+  .js [data-reveal].marker .marker-line {
+    transform: scaleX(0);
+    transition: transform 900ms var(--ease-out-expo) 200ms;
+  }
+  .js [data-reveal].is-in .marker-line,
+  .js [data-reveal].marker.is-in .marker-line {
+    transform: none;
+  }
+  /* Fotos dentro de un bloque revelado: la imagen se asienta desde un leve zoom. Se escala el
+     <picture> y no el <img> para no pisar el zoom de hover de ServiceShowcase. */
+  .js [data-reveal] .frame .frame-media > picture {
+    display: block;
+    height: 100%;
+    transform: scale(1.06);
+    transition: transform 1400ms var(--ease-out-expo);
+    transition-delay: calc(var(--d, 0) * 90ms + 100ms);
+  }
+  .js [data-reveal].is-in .frame .frame-media > picture {
+    transform: none;
+  }
+
+  /* Entrada del hero en la carga (CSS puro). El h1 no se anima en opacidad para no retrasar el LCP. */
+  .hero-in {
+    animation: rise 900ms var(--ease-out-expo) both;
+    animation-delay: calc(var(--d, 0) * 110ms + 80ms);
+  }
+  .hero-block-in {
+    animation: block-in 1400ms var(--ease-out-expo) both 200ms;
+  }
+  .hero-photo img {
+    animation: settle 1600ms var(--ease-out-expo) both;
+  }
+  .hero-card-in {
+    animation: rise 900ms var(--ease-out-expo) both 650ms;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+}
+@keyframes block-in {
+  from {
+    opacity: 0;
+    transform: translate3d(16px, 16px, 0);
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.06);
+  }
+}
+
+/* Movimiento reducido: sin animaciones ni transiciones, incluidas las view transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

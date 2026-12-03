@@ -1,0 +1,622 @@
+---
+import { Picture } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import Rich from '../components/Rich.astro';
+import FaqList from '../components/FaqList.astro';
+import FramedPicture from '../components/FramedPicture.astro';
+import ServiceShowcase from '../components/ServiceShowcase.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Marker from '../components/Marker.astro';
+import { faq, home, site } from '../data/content';
+import { images } from '../data/images';
+import { ui } from '../data/ui';
+import { href, whatsappUrl } from '../lib/url';
+import { isPublishable } from '../lib/pending';
+import { faqNode, treatmentListNode } from '../lib/schema';
+import { imageFocus } from '../data/focus';
+import type { IconName } from '../components/icons/icons';
+import mark from '../assets/brand/mark.svg?raw';
+
+/** Parte un título en [antes, acento, después] para destacar una frase en azul sin tocar content.ts. */
+function splitAccent(text: string, accent: string): [string, string, string] {
+  const i = text.indexOf(accent);
+  return i < 0 ? [text, '', ''] : [text.slice(0, i), accent, text.slice(i + accent.length)];
+}
+const [h1Before, h1Accent, h1After] = splitAccent(home.h1, 'San Cristóbal Verapaz');
+const [diffBefore, diffAccent, diffAfter] = splitAccent(home.difference.title, 'atención');
+// La tarjeta del hero repite la línea de ubicación (que sí se lee debajo de los botones): «lugar · cita».
+const [heroPlace, heroNote] = home.location.split(' · ');
+
+// Un icono por paso, en el orden de content.ts (historial, explicación, recetas, costo, cita, dudas).
+const diffIcons: IconName[] = ['clipboard-list', 'message-square-text', 'shield-check', 'receipt-text', 'calendar-clock', 'message-circle'];
+
+const isProd = import.meta.env.PROD;
+const bio = site.doctor.bioLong.filter((para) => isPublishable(para, isProd));
+const credentials = site.doctor.credentials.filter((c) => isPublishable(c, isProd));
+---
+<BaseLayout schema={({ root, url }) => [faqNode(url), treatmentListNode(root, url)]}>
+  <!-- Hero: texto a la izquierda; a la derecha la foto cuadrada sobre un panel blanco, con el núcleo
+       del logotipo detrás y una tarjeta con la forma de atención. -->
+  <section class="hero relative isolate overflow-clip">
+    <div class="container-x grid items-center gap-x-12 gap-y-14 pt-4 pb-[var(--section)] lg:grid-cols-12 lg:pt-10">
+      <div class="lg:col-span-7">
+        <p class="t-eyebrow hero-in max-sm:hidden" style="--d:0">{home.eyebrow}</p>
+        <Marker class="hero-in mt-4 max-sm:hidden" />
+        <h1 class="t-hero max-w-[15ch] text-navy sm:mt-6">
+          {h1Before}{h1Accent && <span class="text-blue">{h1Accent}</span>}{h1After}
+        </h1>
+        <p class="t-lead hero-in mt-6 max-w-[42ch] text-ink" style="--d:1">{home.lead}</p>
+        <div class="hero-in mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center" style="--d:2">
+          <a href={href('/agendar/')} class="btn btn-primary btn-signature">
+            {home.ctaPrimary}
+            <Icon name="arrow-right" />
+          </a>
+          <a href={whatsappUrl(site.whatsapp, site.whatsappMessage)} target="_blank" rel="noopener" class="btn btn-ghost btn-tall">
+            <Icon name="whatsapp" />
+            {home.ctaSecondary}
+            <span class="sr-only">{ui.newTab}</span>
+          </a>
+        </div>
+        <p class="hero-in t-small mt-6 flex items-start gap-2 text-muted" style="--d:3">
+          <Icon name="map-pin" class="text-blue" />
+          <span>{home.location}</span>
+        </p>
+      </div>
+
+      <figure class="hero-figure relative mx-auto w-full max-w-[24rem] sm:max-w-[26rem] lg:col-span-5 lg:max-w-none">
+        <div class="hero-media">
+          <span class="hero-rings rings hero-block-in" aria-hidden="true"></span>
+          <span class="hero-block hero-block-in" aria-hidden="true"></span>
+          <div class="hero-photo" style={`aspect-ratio:1/1;--focus:${imageFocus.hero}`}>
+            <Picture
+              src={images.hero}
+              alt={ui.heroAlt}
+              widths={[360, 540, 720, 900]}
+              sizes="(min-width: 1024px) 28rem, (min-width: 640px) 26rem, calc(100vw - 2.5rem)"
+              formats={['avif', 'webp']}
+              fallbackFormat="jpg"
+              loading="eager"
+              fetchpriority="high"
+              decoding="sync"
+            />
+          </div>
+          {heroNote && (
+            <div class="hero-card hero-card-in" aria-hidden="true">
+              <span class="hero-card-icon"><Icon name="calendar-check" /></span>
+              <span class="grid gap-0.5">
+                <span class="font-semibold leading-tight text-navy">{heroNote}</span>
+                <span class="text-[0.8125rem] leading-tight text-muted">{heroPlace}</span>
+              </span>
+            </div>
+          )}
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Servicios -->
+  <section class="section pt-0" aria-labelledby="treatments-title">
+    <div class="container-x">
+      <div class="mb-14 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between" data-reveal>
+        <div>
+          <Marker reveal />
+          <h2 id="treatments-title" class="t-h2 mt-5 text-navy">{home.treatmentsTeaser.title}</h2>
+          <p class="t-body mt-4 text-muted">{home.treatmentsTeaser.intro}</p>
+        </div>
+        <a href={href('/servicios/')} class="link">
+          {home.ctaTertiary}
+          <Icon name="arrow-right" class="icon-forward" />
+        </a>
+      </div>
+      <ServiceShowcase level={3} />
+    </div>
+  </section>
+
+  <!-- Cómo trabajamos: banda blanca, cuatro principios numerados (2×2 en tablet, 4 columnas en
+       escritorio) unidos por un filete. -->
+  <section class="section surface-white" aria-labelledby="approach-title">
+    <div class="container-x">
+      <div class="grid gap-6 lg:grid-cols-12 lg:items-end" data-reveal>
+        <div class="lg:col-span-6">
+          <Marker reveal />
+          <h2 id="approach-title" class="t-h2 mt-5 text-navy">{home.approach.title}</h2>
+        </div>
+        <p class="t-lead text-muted lg:col-span-6 lg:pb-1">{home.approach.intro}</p>
+      </div>
+      <ol class="steps mt-10 grid gap-7 md:mt-14 md:grid-cols-2 md:gap-x-8 md:gap-y-14 lg:mt-20 lg:grid-cols-4" role="list">
+        {
+          home.approach.pillars.map((p, i) => (
+            <li class="step" data-reveal style={`--d:${i}`}>
+              <span class="step-badge" aria-hidden="true">
+                <span class="numeral text-[1.5rem]" data-n={String(i + 1).padStart(2, '0')}></span>
+              </span>
+              <h3 class="t-h3 mt-6 text-navy">{p.title}</h3>
+              <p class="t-body mt-3 text-ink">{p.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Cómo es tu atención: un filete recorre los seis pasos y termina en el símbolo de MEDICORE.
+       En escritorio la columna izquierda (foto y CTA) queda fija mientras se leen. -->
+  <section class="section diff" aria-labelledby="diff-title">
+    <div class="container-x diff-grid">
+      <div class="diff-head" data-reveal>
+        <Marker reveal />
+        <h2 id="diff-title" class="t-h2 diff-title mt-5 text-navy">
+          {diffBefore}{diffAccent && <span class="text-blue">{diffAccent}</span>}{diffAfter}
+        </h2>
+        <p class="t-lead mt-6 text-ink">{home.difference.intro}</p>
+      </div>
+
+      <div class="diff-track">
+        <span class="diff-thread" aria-hidden="true" data-reveal="fade"></span>
+        <ol class="diff-list" role="list">
+          {
+            home.difference.items.map((item, i) => (
+              <li class="diff-item" data-reveal style={`--d:${i % 3}`}>
+                <span class="diff-icon">
+                  <Icon name={diffIcons[i] ?? 'check'} />
+                </span>
+                <div class="diff-copy">
+                  <h3 class="diff-item-title">{item.title}</h3>
+                  <p class="t-body text-muted">
+                    <Rich text={item.text} />
+                  </p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <span class="diff-end" aria-hidden="true" data-reveal="fade" set:html={mark} />
+      </div>
+
+      <div class="diff-aside" data-reveal style="--d:1">
+        <!-- Foto de ambiente (demostración): decorativa, el contenido está en el texto. -->
+        <FramedPicture
+          src={images.atencion}
+          alt=""
+          widths={[480, 720, 960]}
+          sizes="(min-width: 1024px) 26rem, calc(100vw - 2.5rem)"
+          ratio="3 / 2"
+          class="diff-photo"
+        />
+        <div class="diff-cta">
+          <a href={href('/agendar/')} class="btn btn-primary btn-signature w-full sm:w-fit">
+            {home.difference.cta}
+            <Icon name="calendar-check" />
+          </a>
+          <a href={whatsappUrl(site.whatsapp, site.whatsappMessage)} target="_blank" rel="noopener" class="link">
+            <Icon name="whatsapp" />
+            {home.ctaSecondary}
+            <span class="sr-only">{ui.newTab}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quién te atiende: la sección oscura del ritmo, en azul oscuro con el núcleo del logotipo. -->
+  <section id="equipo" class="section doctor surface-dark on-dark relative isolate overflow-clip" aria-labelledby="doctor-title">
+    <span class="doctor-rings rings" aria-hidden="true"></span>
+    <div class="container-x grid items-start gap-12 lg:grid-cols-12 lg:gap-16">
+      <div class="mx-auto w-full max-w-[22rem] lg:col-span-5 lg:max-w-none" data-reveal>
+        <!-- PROVISIONAL: foto de stock de una sala de espera, no es el consultorio ni el doctor. -->
+        <FramedPicture
+          src={images.consultorio}
+          alt={ui.clinicPhotoAlt}
+          widths={[480, 720, 900]}
+          sizes="(min-width: 1024px) 28rem, 22rem"
+          class="frame-tall"
+          position={imageFocus.consultorio}
+        />
+      </div>
+      <div class="lg:col-span-7 lg:pt-6" data-reveal style="--d:1">
+        <p class="t-eyebrow">{site.doctor.title}</p>
+        <Marker class="mt-4" />
+        <h2 id="doctor-title" class="t-h2 mt-5">{home.doctorTeaser.title}</h2>
+        <p class="t-lead mt-6 text-white"><Rich text={home.doctorTeaser.text} /></p>
+
+        {/* Sin credenciales confirmadas no hay nada que ampliar. */}
+        {
+          credentials.length > 0 && (
+            <details class="more details-reveal mt-8">
+              <summary class="link">
+                {home.doctorTeaser.cta}
+                <Icon name="plus" class="more-icon" />
+              </summary>
+              <div class="more-body details-reveal-body">
+                <div class="grid gap-4 pt-4 text-mist">
+                  {bio.map((para) => (
+                    <p class="t-body">
+                      <Rich text={para} />
+                    </p>
+                  ))}
+                  <h3 class="t-h3 mt-6 text-white">{ui.credentials}</h3>
+                  <ul class="grid gap-2" role="list">
+                    {credentials.map((c) => (
+                      <li class="flex gap-3">
+                        <span class="cred-dot mt-[0.6em]" aria-hidden="true" />
+                        <span>
+                          <Rich text={c} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </details>
+          )
+        }
+
+        <a href={href('/agendar/')} class="btn btn-light btn-signature mt-10 w-full sm:w-fit">
+          {home.ctaPrimary}
+          <Icon name="arrow-right" />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Preguntas frecuentes, sobre azul muy claro. -->
+  <section class="section surface-tint on-tint" aria-labelledby="faq-title">
+    <div class="container-x grid gap-10 lg:grid-cols-12">
+      <div class="lg:col-span-4" data-reveal>
+        <Marker reveal />
+        <h2 id="faq-title" class="t-h2 mt-5 text-navy">{home.faqTeaser.title}</h2>
+      </div>
+      <div class="lg:col-span-8" data-reveal style="--d:1">
+        <FaqList items={faq} />
+      </div>
+    </div>
+  </section>
+
+  <CtaBand />
+</BaseLayout>
+
+<style>
+  /* Panel blanco que sangra hasta el borde derecho (abajo en móvil), detrás de la foto. */
+  .hero::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0 0;
+    height: 32%;
+    background: var(--color-white);
+  }
+  @media (min-width: 64rem) {
+    .hero::before {
+      inset: 2.5rem 0 3rem auto;
+      width: 34%;
+      height: auto;
+      border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    }
+  }
+  .t-hero {
+    font-family: var(--font-display);
+    font-weight: 600;
+    /* También limitado por el alto: en pantallas bajas los botones siguen a la vista. */
+    font-size: clamp(2.375rem, min(1.8rem + 4vw, 10vh), 4.75rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+  .btn-tall {
+    min-height: 3.5rem;
+  }
+
+  /* Foto cuadrada con un bloque tint desplazado detrás y el núcleo asomando arriba a la derecha. */
+  .hero-media {
+    position: relative;
+    isolation: isolate;
+  }
+  .hero-photo {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    background: var(--color-tint);
+  }
+  .hero-photo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--focus, 50% 50%);
+  }
+  .hero-block {
+    position: absolute;
+    z-index: -1;
+    inset: 14% -6% -6% 16%;
+    border-radius: var(--radius-lg);
+    background: var(--color-tint);
+    pointer-events: none;
+  }
+  .hero-rings {
+    position: absolute;
+    z-index: -2;
+    width: 70%;
+    aspect-ratio: 1;
+    right: -22%;
+    top: -18%;
+  }
+  /* Tarjeta flotante: la forma de atención, con el icono en un cuadro azul (blanco encima, 4.83). */
+  .hero-card {
+    position: absolute;
+    left: -0.75rem;
+    bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.75rem 1rem 0.75rem 0.75rem;
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    box-shadow: var(--shadow-float);
+  }
+  .hero-card-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 0.625rem;
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+  @media (min-width: 64rem) {
+    .hero-card {
+      left: -2rem;
+      bottom: 2rem;
+    }
+  }
+
+  /* Pasos: en tablet/escritorio un filete une cada número con el siguiente de su fila (2×2 en tablet:
+     solo los impares; 4 columnas: todos menos el último). Se dibuja al aparecer. */
+  .step {
+    position: relative;
+  }
+  /* Móvil: número al lado del texto, para que los cuatro principios quepan en poco alto. */
+  @media (max-width: 47.99rem) {
+    .step {
+      display: grid;
+      grid-template-columns: 3.5rem 1fr;
+      column-gap: 1rem;
+    }
+    .step .step-badge {
+      grid-row: 1 / span 2;
+    }
+    .step h3 {
+      margin-top: 0.25rem;
+    }
+    .step p {
+      margin-top: 0.375rem;
+    }
+  }
+  @media (min-width: 48rem) {
+    .step::after {
+      content: '';
+      position: absolute;
+      left: 4.5rem;
+      right: -1rem;
+      top: 1.75rem;
+      height: 2px;
+      border-radius: 2px;
+      background: color-mix(in oklab, var(--color-blue) 28%, transparent);
+      transform-origin: left center;
+    }
+    .step:nth-child(2n)::after {
+      display: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .step:nth-child(2n)::after {
+      display: block;
+    }
+    .step:last-child::after {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .step[data-reveal]::after {
+      transform: scaleX(0);
+      transition: transform 1100ms var(--ease-out-expo) calc(var(--d, 0) * 90ms + 250ms);
+    }
+    :global(.js) .step[data-reveal]:global(.is-in)::after {
+      transform: none;
+    }
+  }
+
+  /* Núcleo grande en la esquina de la sección oscura. Solo en escritorio: en móvil cruzaría el texto. */
+  .doctor-rings {
+    position: absolute;
+    z-index: -1;
+    display: none;
+    width: 38rem;
+    aspect-ratio: 1;
+    left: -16rem;
+    bottom: -18rem;
+  }
+  @media (min-width: 64rem) {
+    .doctor-rings {
+      display: block;
+    }
+  }
+  .cred-dot {
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 2px;
+    background: var(--color-sky);
+  }
+  .more summary {
+    list-style: none;
+    cursor: pointer;
+    width: fit-content;
+  }
+  .more summary::-webkit-details-marker {
+    display: none;
+  }
+  .more :global(.more-icon) {
+    transition: transform var(--dur-state) var(--ease-out-quart);
+  }
+  .more[open] :global(.more-icon) {
+    transform: rotate(45deg);
+  }
+
+  /* ---------- Cómo es tu atención ---------- */
+  .diff-title {
+    font-size: clamp(2.25rem, 1.7rem + 2.8vw, 3.75rem);
+    line-height: 1.04;
+    max-width: 12ch;
+  }
+  .diff-grid {
+    display: grid;
+    gap: 3rem;
+  }
+  @media (min-width: 64rem) {
+    /* Orden del DOM: cabecera, lista, foto y CTA (así se lee y se tabula en móvil).
+       En escritorio la foto y el CTA suben a la columna izquierda y quedan fijos. */
+    .diff-grid {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas:
+        'head track'
+        'aside track';
+      column-gap: clamp(3rem, 1rem + 4vw, 6rem);
+      row-gap: 2.5rem;
+    }
+    .diff-head {
+      grid-area: head;
+    }
+    .diff-track {
+      grid-area: track;
+    }
+    .diff-aside {
+      grid-area: aside;
+      align-self: start;
+      position: sticky;
+      top: 2rem;
+    }
+  }
+  .diff-aside {
+    display: grid;
+    gap: 2rem;
+  }
+  /* Móvil: la foto se queda contenida para no alargar la página. */
+  .diff-aside :global(.diff-photo) {
+    max-width: 26rem;
+  }
+  .diff-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .diff-cta {
+      flex-direction: row;
+      align-items: center;
+      gap: 1.5rem;
+    }
+  }
+
+  /* Lista: icono azul en un cuadro blanco sobre el filete, texto a la derecha. El separador va bajo el
+     texto, no bajo el icono, para no cruzar el filete. */
+  .diff-track {
+    --disc: 2.75rem;
+    position: relative;
+  }
+  .diff-thread {
+    position: absolute;
+    left: calc(var(--disc) / 2 - 1px);
+    top: calc(var(--disc) / 2);
+    bottom: 2.5rem;
+    width: 2px;
+    background: color-mix(in oklab, var(--color-blue) 30%, transparent);
+    transform-origin: top center;
+  }
+  .diff-item {
+    display: grid;
+    grid-template-columns: var(--disc) minmax(0, 1fr);
+    column-gap: 1.25rem;
+  }
+  .diff-item + .diff-item {
+    margin-top: 1.25rem;
+  }
+  .diff-icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--disc);
+    height: var(--disc);
+    border-radius: 0.75rem;
+    background: var(--color-white);
+    color: var(--color-blue);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .diff-copy {
+    display: grid;
+    gap: 0.5rem;
+    padding-top: 0.45rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--color-line);
+  }
+  @media (min-width: 48rem) {
+    .diff-item + .diff-item {
+      margin-top: 1.75rem;
+    }
+    .diff-copy {
+      padding-bottom: 1.75rem;
+    }
+  }
+  .diff-item-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.3125rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--color-navy);
+    text-wrap: balance;
+  }
+  /* Tablet y escritorio ancho: título y texto en dos columnas, como un índice. */
+  @media (min-width: 48rem) and (max-width: 63.999rem), (min-width: 80rem) {
+    .diff-copy {
+      grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+      column-gap: 2rem;
+      align-items: baseline;
+    }
+  }
+  /* El símbolo cierra el filete: el recorrido termina en el consultorio. */
+  .diff-end {
+    display: block;
+    width: var(--disc);
+    margin-top: 1.25rem;
+  }
+  .diff-end :global(svg) {
+    display: block;
+    width: 2.25rem;
+    height: auto;
+    margin-inline: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    /* El filete crece de arriba abajo al entrar la lista; los pasos aparecen escalonados encima. */
+    :global(.js) .diff-thread[data-reveal] {
+      opacity: 1;
+      transform: scaleY(0);
+      transition: transform 1800ms var(--ease-out-expo) 150ms;
+    }
+    :global(.js) .diff-thread[data-reveal]:global(.is-in) {
+      transform: none;
+    }
+    :global(.js) .diff-end[data-reveal] {
+      transform: scale(0.6);
+      transition:
+        opacity 600ms var(--ease-out-quart) 500ms,
+        transform 900ms var(--ease-out-expo) 500ms;
+    }
+    :global(.js) .diff-end[data-reveal]:global(.is-in) {
+      transform: none;
+    }
+  }
+</style>

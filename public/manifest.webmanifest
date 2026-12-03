@@ -1,0 +1,31 @@
+{
+  "name": "MEDICORE · Dr. Roger Cahuec",
+  "short_name": "MEDICORE",
+  "description": "Medicina general en San Cristóbal Verapaz. Solicita tu cita.",
+  "lang": "es-GT",
+  "id": "/medicore-landing/",
+  "start_url": "/medicore-landing/",
+  "scope": "/medicore-landing/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#173C52",
+  "background_color": "#F3F6F8",
+  "icons": [
+    {
+      "src": "/medicore-landing/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/medicore-landing/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/medicore-landing/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

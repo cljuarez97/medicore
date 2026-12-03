@@ -1,0 +1,124 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FramedPicture from '../components/FramedPicture.astro';
+import Rich from '../components/Rich.astro';
+import Icon from '../components/Icon.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Marker from '../components/Marker.astro';
+import { booking, home, site, visit } from '../data/content';
+import { images } from '../data/images';
+import { imageFocus } from '../data/focus';
+import { ui } from '../data/ui';
+import { mapsUrl, whatsappUrl } from '../lib/url';
+import { hasPending } from '../lib/pending';
+
+const isProd = import.meta.env.PROD;
+// Teléfono y correo solo como enlace cuando son datos reales; en desarrollo se ven marcados.
+const contacts = [
+  { value: visit.phone, href: `tel:${visit.phone.replace(/[^\d+]/g, '')}`, icon: 'phone' as const },
+  { value: visit.email, href: `mailto:${visit.email}`, icon: 'mail' as const },
+].filter((c) => !isProd || !hasPending(c.value));
+const maps = mapsUrl(visit.mapsQuery);
+---
+<BaseLayout title={visit.seoTitle} description={visit.metaDescription} pageType="ContactPage" crumbs={[{ name: visit.title, path: '/visitanos/' }]}>
+  <section class="container-x pt-8 pb-[var(--section)] lg:pt-14">
+    <header class="grid gap-6 lg:grid-cols-12 lg:items-end">
+      <div class="lg:col-span-6">
+        <Marker class="hero-in" />
+        <h1 class="t-display mt-5 text-navy">{visit.title}</h1>
+      </div>
+      <p class="t-lead hero-in lg:col-span-6 lg:pb-2" style="--d:1">{visit.intro}</p>
+    </header>
+
+    <div class="mt-12 grid gap-14 lg:mt-16 lg:grid-cols-12">
+      <div class="visit-card surface-white grid content-start gap-10 p-6 sm:p-10 lg:col-span-5" data-reveal>
+        <div>
+          <h2 class="t-eyebrow">{ui.address}</h2>
+          <address class="mt-3 font-display text-2xl leading-snug tracking-tight text-navy not-italic">
+            {visit.address.map((line) => <span class="block"><Rich text={line} /></span>)}
+          </address>
+          <a href={maps} target="_blank" rel="noopener" class="btn btn-primary mt-5 w-full sm:w-fit">
+            <Icon name="map-pin" />
+            {booking.confirmation.directions}
+            <span class="sr-only">{ui.newTab}</span>
+          </a>
+        </div>
+
+        <div>
+          <h2 class="t-eyebrow">{ui.hours}</h2>
+          <dl class="mt-4 border-t border-line">
+            {
+              visit.hours.map((h) => (
+                <div class="grid gap-1 border-b border-line py-4 sm:flex sm:items-baseline sm:justify-between sm:gap-6">
+                  <dt class="font-semibold">{h.day}</dt>
+                  <dd class="flex items-center gap-2 tabular-nums sm:text-right">
+                    <Icon name="clock" class="text-blue" />
+                    <Rich text={h.time} />
+                  </dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+
+        <div class="grid gap-4">
+          <p class="t-body text-muted">{visit.contactNote}</p>
+          {
+            contacts.length > 0 && (
+              <ul class="grid gap-1">
+                {contacts.map((c) =>
+                  !hasPending(c.value) ? (
+                    <li>
+                      <a href={c.href} class="link break-all">
+                        <Icon name={c.icon} />
+                        {c.value}
+                      </a>
+                    </li>
+                  ) : (
+                    <li class="flex min-h-11 items-center gap-1.5">
+                      <Icon name={c.icon} class="text-blue" />
+                      <Rich text={c.value} />
+                    </li>
+                  ),
+                )}
+              </ul>
+            )
+          }
+          <div class="flex flex-wrap gap-3">
+            <a href={whatsappUrl(site.whatsapp, site.whatsappMessage)} target="_blank" rel="noopener" class="btn btn-ghost w-fit">
+              <Icon name="whatsapp" />
+              {home.ctaSecondary}
+              <span class="sr-only">{ui.newTab}</span>
+            </a>
+            {(!isProd || !hasPending(site.instagramHandle)) && (
+            <a href={site.instagram} target="_blank" rel="noopener" class="btn btn-ghost w-fit">
+              <Icon name="instagram" />
+              <Rich text={site.instagramHandle} />
+              <span class="sr-only">{ui.instagram} {ui.newTab}</span>
+            </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-7" data-reveal style="--d:1">
+        <FramedPicture
+          src={images.consultorio}
+          alt={ui.clinicPhotoAlt}
+          widths={[480, 720, 900]}
+          sizes="(min-width: 1232px) 40rem, (min-width: 1024px) 56vw, calc(100vw - 2.5rem - 8px)"
+          class="frame-tall"
+          position={imageFocus.consultorio}
+        />
+      </div>
+    </div>
+  </section>
+  <CtaBand />
+</BaseLayout>
+
+<style>
+  .visit-card {
+    border-radius: var(--radius-lg);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+</style>

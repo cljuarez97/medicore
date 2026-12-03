@@ -1,0 +1,58 @@
+---
+import Wordmark from './Wordmark.astro';
+import { nav } from '../data/content';
+import { ui } from '../data/ui';
+import { currentFor, href, routeOf } from '../lib/url';
+
+const route = routeOf(Astro.url.pathname);
+const links = nav.slice(0, -1);
+const cta = nav[nav.length - 1]!;
+---
+<header class="container-x flex items-center justify-between gap-6 pt-5 pb-2 lg:pt-7">
+  <Wordmark />
+  <nav aria-label={ui.mainNav} class="hidden lg:block">
+    <ul class="flex items-center gap-1">
+      {
+        links.map((item) => {
+          const current = currentFor(item.href, route);
+          return (
+            <li>
+              <a
+                href={href(item.href)}
+                aria-current={current}
+                class:list={[
+                  'nav-link press relative inline-flex min-h-11 items-center px-3.5 text-[0.9375rem] font-medium no-underline',
+                  current ? 'text-navy' : 'text-ink hover:text-blue-ink',
+                ]}
+              >
+                {item.label}
+              </a>
+            </li>
+          );
+        })
+      }
+      <li class="ml-4">
+        <a
+          href={href(cta.href)}
+          class="btn btn-primary min-h-11 px-5 text-[0.9375rem]"
+          aria-current={currentFor(cta.href, route)}>{cta.label}</a
+        >
+      </li>
+    </ul>
+  </nav>
+</header>
+
+<style>
+  /* Página actual: una barra azul bajo el enlace (no solo color; blue-ink 6.15 sobre fog). */
+  .nav-link[aria-current]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0.3rem;
+    width: 1.25rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--color-blue-ink);
+    transform: translateX(-50%);
+  }
+</style>

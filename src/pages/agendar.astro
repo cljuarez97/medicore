@@ -1,0 +1,740 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FramedPicture from '../components/FramedPicture.astro';
+import Icon from '../components/Icon.astro';
+import { booking, bookableServices, footer, site, visit } from '../data/content';
+import { images } from '../data/images';
+import { imageFocus } from '../data/focus';
+import { ui } from '../data/ui';
+import { href, mapsUrl, whatsappUrl } from '../lib/url';
+import { bookingBackend } from '../lib/appointments';
+import Marker from '../components/Marker.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const f = booking.form;
+const p = booking.picker;
+const c = booking.confirmation;
+const fields = [
+  { id: 'name', label: f.name, type: 'text', autocomplete: 'name', required: true },
+  { id: 'phone', label: f.phone, type: 'tel', autocomplete: 'tel', required: true, inputmode: 'tel' },
+  { id: 'email', label: f.email, type: 'email', autocomplete: 'email', required: false },
+] as const;
+const weekdays = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+
+
+// Mensajes para el script del cliente (sin duplicar textos en el JS).
+const messages = {
+  // API de reservas de Bichitech (`PUBLIC_BOOKING_API` en el build). Sin ella, el calendario ofrece WhatsApp.
+  backend: bookingBackend({ api: import.meta.env.PUBLIC_BOOKING_API }),
+  serviceMissing: p.serviceMissing,
+  validation: booking.validation,
+  submit: f.submit,
+  sending: f.sending,
+  error: f.error,
+  slotTaken: f.slotTaken,
+  rateLimited: f.rateLimited,
+  offline: f.offline,
+  verify: {
+    sent: f.verifySent,
+    submit: f.verifySubmit,
+    checking: f.verifyChecking,
+    resent: f.verifyResent,
+    wrong: f.verifyWrong,
+    format: f.verifyFormat,
+    sendFailed: f.verifySendFailed,
+  },
+  loading: p.loading,
+  loadError: p.loadError,
+  empty: p.empty,
+  whatsapp: site.whatsapp,
+  whatsappMessage: c.whatsappMessage,
+  contactEmail: c.contactEmail,
+  contactPhone: c.contactPhone,
+};
+---
+<BaseLayout title={booking.seoTitle} description={booking.metaDescription} crumbs={[{ name: booking.title, path: '/agendar/' }]}>
+  <section class="container-x grid gap-x-16 gap-y-12 pt-8 pb-[var(--section)] lg:grid-cols-12 lg:pt-14">
+    <div class="lg:col-span-7">
+      <Marker class="hero-in" />
+      <h1 class="t-display mt-5 text-navy">{booking.title}</h1>
+      <p class="t-lead hero-in mt-6" style="--d:1">{booking.intro}</p>
+
+      <form
+        id="appointment-form"
+        class="booking mt-12 grid gap-10"
+        novalidate
+        data-booking
+        data-messages={JSON.stringify(messages)}
+      >
+        <p id="slot-error" class="field-error slot-error" role="alert" hidden>
+          <Icon name="circle-alert" />
+          <span data-error-text></span>
+        </p>
+
+        <fieldset class="picker" data-service-set>
+          <legend class="t-h3"><span class="step-n" aria-hidden="true">1</span><span class="sr-only">{p.stepOf.replace('{n}', '1')} </span>{p.serviceLegend}</legend>
+          <div class="services mt-5">
+            {
+              bookableServices.map((service, i) => (
+                <label class="service-option">
+                  <input type="radio" name="service" value={service.name} data-slug={service.slug} checked={i === 0} />
+                  <span class="service-text">
+                    <span class="service-name">{service.name}</span>
+                    <span class="t-small text-muted">{service.hint}</span>
+                  </span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="picker" data-picker data-state="loading" aria-describedby="slot-error">
+          <legend class="t-h3"><span class="step-n" aria-hidden="true">2</span><span class="sr-only">{p.stepOf.replace('{n}', '2')} </span>{p.dayLegend}</legend>
+          <p class="t-small text-muted">{p.timezone}</p>
+
+          <p class="sr-only" data-picker-live role="status"></p>
+          <noscript><p class="picker-note t-small text-muted">{p.noScript}</p></noscript>
+          <!-- Los cuatro estados ocupan la misma celda: la altura no cambia al pasar de uno a otro (CLS). -->
+          <div class="states">
+          <div class="calendar skeleton mt-5" data-when="loading" aria-hidden="true">
+            <div class="calendar-head"><p class="t-small text-muted">{p.loading}</p></div>
+            <div class="week t-small text-muted">{weekdays.map((day) => <span>{day}</span>)}</div>
+            <div class="days">{Array.from({ length: 42 }, () => <span class="sk-cell"></span>)}</div>
+          </div>
+          <p class="picker-note t-small text-muted" data-when="empty">{p.empty}</p>
+          <div class="picker-note" data-when="error">
+            <p class="t-small text-muted">{p.loadError}</p>
+            <button type="button" class="btn btn-ghost mt-3" data-retry>
+              <Icon name="rotate-ccw" />
+              {p.retry}
+            </button>
+          </div>
+
+          <div class="calendar mt-5" data-when="ready">
+            <div class="calendar-head">
+              <button type="button" class="month-nav" data-month-prev aria-label={p.prevMonth}>
+                <Icon name="arrow-left" />
+              </button>
+              <p class="font-semibold first-letter:uppercase" data-month-label aria-live="polite"></p>
+              <button type="button" class="month-nav" data-month-next aria-label={p.nextMonth}>
+                <Icon name="arrow-right" />
+              </button>
+            </div>
+            <div class="week t-small text-muted" aria-hidden="true">
+              {weekdays.map((day) => <span>{day}</span>)}
+            </div>
+            <div class="days" data-days></div>
+          </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="picker" data-time-set aria-describedby="slot-error" hidden>
+          <legend class="t-h3"><span class="step-n" aria-hidden="true">3</span><span class="sr-only">{p.stepOf.replace('{n}', '3')} </span>{p.timeLegend}</legend>
+          <p id="time-error" class="field-error mb-3" role="alert" hidden>
+            <Icon name="circle-alert" />
+            <span data-error-text></span>
+          </p>
+          <div class="times" data-times></div>
+        </fieldset>
+        <fieldset class="picker grid gap-6" data-details-set>
+          <legend class="t-h3"><span class="step-n" aria-hidden="true">4</span><span class="sr-only">{p.stepOf.replace('{n}', '4')} </span>{p.detailsLegend}</legend>
+          <p class="summary" data-summary hidden>
+            <Icon name="calendar-check" class="text-blue" />
+            <span>
+              <strong>{p.selected}</strong> <span class="inline-block first-letter:uppercase" data-summary-text></span>
+              <span class="t-small block text-muted">{p.pendingNote}</span>
+            </span>
+          </p>
+          {
+            fields.map((field) => (
+              <div>
+                <label for={field.id} class="field-label">
+                  {field.label}
+                  {field.required && (
+                    <span class="text-danger" aria-hidden="true">
+                      {' '}
+                      *
+                    </span>
+                  )}
+                </label>
+                <input
+                  id={field.id}
+                  name={field.id}
+                  type={field.type}
+                  autocomplete={field.autocomplete}
+                  inputmode={'inputmode' in field ? field.inputmode : undefined}
+                  aria-required={field.required ? 'true' : undefined}
+                  aria-describedby={field.id === 'email' ? 'email-hint email-error' : `${field.id}-error`}
+                  class="field"
+                />
+                {field.id === 'email' && <p id="email-hint" class="t-small mt-1.5 text-muted">{f.emailHint}</p>}
+                <p id={`${field.id}-error`} class="field-error" hidden>
+                  <Icon name="circle-alert" />
+                  <span data-error-text />
+                </p>
+                {
+                  field.id === 'email' && (
+                    <label class="followup t-small mt-3">
+                      <input id="followup" name="followup" type="checkbox" />
+                      <span>{f.followup}</span>
+                    </label>
+                  )
+                }
+              </div>
+            ))
+          }
+
+          <details class="extras details-reveal" data-extras>
+            <summary class="extras-summary">
+              <Icon name="plus" class="extras-icon" />
+              {p.extras}
+            </summary>
+            <div class="details-reveal-body">
+              <div class="grid gap-6 pt-5">
+              <div>
+                <label for="message" class="field-label">{f.message}</label>
+                <textarea id="message" name="message" rows="4" class="field"></textarea>
+              </div>
+              </div>
+            </div>
+          </details>
+        </fieldset>
+
+        <!-- Honeypot: invisible y fuera del orden de tabulación. -->
+        <div class="honeypot" aria-hidden="true">
+          <label for="botcheck">No llenar</label>
+          <input id="botcheck" name="botcheck" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <!-- Solo si la clínica pide confirmar el teléfono: aparece tras pulsar «Solicitar mi cita». -->
+        <div class="verify" data-verify role="group" aria-labelledby="verify-title" hidden>
+          <p class="font-medium" id="verify-title">{f.verifyTitle}</p>
+          <p class="text-muted" data-verify-text></p>
+          <label for="verify-code" class="field-label">{f.verifyLabel}</label>
+          <input
+            id="verify-code"
+            name="verify-code"
+            class="field verify-code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]{6}"
+            maxlength="6"
+            aria-describedby="verify-error"
+          />
+          <p id="verify-error" class="field-error" data-verify-error role="alert" hidden>
+            <Icon name="circle-alert" />
+            <span data-verify-error-text></span>
+          </p>
+          <div class="flex flex-wrap items-center gap-4">
+            <button type="button" class="btn btn-primary" data-verify-submit>{f.verifySubmit}</button>
+            <button type="button" class="link" data-verify-resend>{f.verifyResend}</button>
+          </div>
+        </div>
+
+        <!-- El aviso va dentro del área del botón: vacío no suma un hueco más del grid del formulario,
+             y sigue en el DOM para que aria-live anuncie el error. -->
+        <div class="grid gap-4" data-submit-area>
+          <div role="status" aria-live="polite" class="status" data-status data-kind="none">
+            <span class="status-icon" aria-hidden="true">
+              <span data-icon="error"><Icon name="circle-alert" /></span>
+              <span data-icon="offline"><Icon name="wifi-off" /></span>
+          </span>
+            <span data-status-text></span>
+        </div>
+          <button type="submit" class="btn btn-primary submit w-full sm:w-fit" data-state="idle">
+            <span class="submit-icon" aria-hidden="true">
+              <Icon name="loader-circle" class="spin" />
+            </span>
+            <span data-submit-label>{f.submit}</span>
+          </button>
+          <p class="t-small text-muted">
+            {f.privacy} <a href={href('/privacidad/')} class="underline underline-offset-4">{footer.privacyLink}</a>
+          </p>
+          <p class="powered t-small text-muted">
+            <span class="powered-logo" aria-hidden="true">
+              <img src={`${base}/bichitech-logo.webp`} alt="" width="19" height="20" loading="lazy" decoding="async" />
+            </span>
+            {ui.bookingPoweredBy}
+          </p>
+        </div>
+
+        <a href={whatsappUrl(site.whatsapp, site.whatsappMessage)} target="_blank" rel="noopener" class="link w-fit">
+          <Icon name="whatsapp" />
+          {booking.whatsappAlt}
+          <span class="sr-only">{ui.newTab}</span>
+        </a>
+      </form>
+
+      <section class="confirmation mt-12" data-confirmation hidden>
+        <h2 class="t-h2 confirmation-title" tabindex="-1" data-confirmation-title>
+          <span class="confirmation-check"><Icon name="check" /></span>
+          {c.title}
+        </h2>
+        <p class="t-lead mt-5 first-letter:uppercase" data-confirmation-when></p>
+        <p class="t-body mt-3 text-muted">{c.pending}</p>
+
+        <h3 class="t-h3 mt-8">{c.nextTitle}</h3>
+        <ol class="confirmation-steps mt-4 grid gap-3" role="list">
+          {c.next.map((step) => <li>{step}</li>)}
+        </ol>
+        <p class="t-body mt-4" data-confirmation-contact></p>
+
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          <a href={whatsappUrl(site.whatsapp, site.whatsappMessage)} target="_blank" rel="noopener" class="btn btn-primary" data-confirmation-whatsapp>
+            <Icon name="whatsapp" />
+            {c.whatsapp}
+            <span class="sr-only">{ui.newTab}</span>
+          </a>
+          <a href={mapsUrl(visit.mapsQuery)} target="_blank" rel="noopener" class="btn btn-ghost">
+            <Icon name="map-pin" />
+            {c.directions}
+            <span class="sr-only">{ui.newTab}</span>
+          </a>
+        </div>
+        <button type="button" class="link mt-6" data-confirmation-again>{c.again}</button>
+      </section>
+    </div>
+
+    <aside class="hidden lg:col-span-5 lg:block">
+      <div class="lg:sticky lg:top-10">
+        <FramedPicture
+          src={images.consultorio}
+          alt={ui.clinicPhotoAlt}
+          widths={[450, 600, 900]}
+          sizes="27.75rem"
+          ratio="4 / 5"
+          position={imageFocus.consultorio}
+        />
+      </div>
+    </aside>
+  </section>
+</BaseLayout>
+
+<script>
+  import '../scripts/booking-page';
+</script>
+
+<style>
+  /* Bichitech, la plataforma de reservas. Su logo es blanco: va sobre un cuadro de tinta (sin cambios). */
+  .powered {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .powered-logo {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-ink);
+  }
+  .powered-logo img {
+    width: 1.1875rem;
+    height: auto;
+  }
+  .followup {
+    display: flex;
+    gap: 0.625rem;
+    align-items: flex-start;
+    min-height: 2.75rem;
+    cursor: pointer;
+  }
+  .followup input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.125rem;
+    accent-color: var(--color-blue-ink);
+  }
+  .confirmation[hidden] {
+    display: none;
+  }
+  .confirmation {
+    scroll-margin-top: 1.5rem;
+  }
+  .confirmation-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    outline: none;
+  }
+  .confirmation-check {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    background: var(--color-success);
+    color: var(--color-white);
+  }
+  .confirmation-steps {
+    padding-left: 1.25rem;
+    list-style: decimal;
+  }
+  .confirmation-steps li::marker {
+    color: var(--color-blue-ink);
+    font-weight: 600;
+  }
+  .step-n {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-right: 0.625rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-navy);
+    color: var(--color-white);
+    font-family: var(--font-sans, inherit);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    vertical-align: 0.15em;
+  }
+  [data-time-set],
+  [data-details-set] {
+    scroll-margin-top: 1rem;
+  }
+  /* Mismas medidas que el calendario real: al llegar los horarios la página no salta. */
+  .skeleton .calendar-head {
+    justify-content: center;
+    min-height: 2.75rem;
+  }
+  .picker .days > span {
+    aspect-ratio: 1;
+  }
+  .sk-cell {
+    border-radius: 10px;
+    background: var(--color-tint);
+    animation: sk-pulse 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes sk-pulse {
+    to {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sk-cell {
+      animation: none;
+    }
+  }
+  .extras-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    color: var(--color-blue-ink);
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .extras-summary::-webkit-details-marker {
+    display: none;
+  }
+  .extras-summary :global(.extras-icon) {
+    transition: transform var(--dur-state) var(--ease-out-quart);
+  }
+  .extras[open] .extras-summary :global(.extras-icon) {
+    transform: rotate(45deg);
+  }
+  .picker {
+    min-width: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .picker legend {
+    padding: 0;
+    margin-bottom: 0.75rem;
+  }
+  /* Solo se ve el bloque del estado actual (cargando, listo, sin horas o error). Todos ocupan la misma
+     celda, así que la altura es la del más alto (el calendario de 6 semanas) y la página no salta.
+     `visibility: hidden` también los saca del orden de tabulación y del árbol de accesibilidad. */
+  .states {
+    display: grid;
+  }
+  .states > [data-when] {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+  .picker[data-state='loading'] [data-when='loading'],
+  .picker[data-state='empty'] [data-when='empty'],
+  .picker[data-state='error'] [data-when='error'],
+  .picker[data-state='ready'] [data-when='ready'] {
+    visibility: visible;
+  }
+  /* Sin JavaScript nunca termina de cargar: se muestra el aviso de <noscript>. */
+  :global(html:not(.js)) .states {
+    display: none;
+  }
+  .slot-error {
+    scroll-margin-top: 1rem;
+  }
+  .picker-note {
+    margin-top: 1.25rem;
+  }
+  .calendar {
+    max-width: 26rem;
+  }
+  .calendar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+  }
+  .month-nav {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    color: var(--color-navy);
+    cursor: pointer;
+  }
+  .month-nav:disabled {
+    color: var(--color-line);
+    cursor: default;
+  }
+  .week,
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.25rem;
+    text-align: center;
+  }
+  .week {
+    margin-bottom: 0.25rem;
+  }
+  .times {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: 0.5rem;
+  }
+  .services {
+    display: grid;
+    gap: 0.5rem;
+  }
+  @media (min-width: 40rem) {
+    .services {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .service-option {
+    position: relative;
+    display: block;
+  }
+  .service-option input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .service-text {
+    display: grid;
+    gap: 0.125rem;
+    height: 100%;
+    min-height: 2.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    box-shadow: inset 0 0 0 1px var(--color-field);
+    transition:
+      background-color 160ms,
+      color 160ms;
+  }
+  .service-name {
+    font-weight: 600;
+  }
+  .service-option input:hover + .service-text {
+    box-shadow: inset 0 0 0 1px var(--color-navy);
+  }
+  .service-option input:checked + .service-text {
+    background: var(--color-navy);
+    color: var(--color-white);
+    box-shadow: none;
+  }
+  /* Texto secundario sobre azul oscuro: mist sobre navy 7.70. */
+  .service-option input:checked + .service-text .text-muted {
+    color: var(--color-mist);
+  }
+  .service-option input:focus-visible + .service-text {
+    outline: 2px solid var(--color-blue-ink);
+    outline-offset: 2px;
+  }
+  /* Radios nativos (teclado y lector de pantalla gratis) con apariencia de botón. */
+  .picker :global(.day),
+  .picker :global(.slot) {
+    position: relative;
+    display: block;
+  }
+  .picker :global(.day input),
+  .picker :global(.slot input) {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .picker :global(.day input:disabled) {
+    cursor: default;
+  }
+  .picker :global(.day span),
+  .picker :global(.slot span) {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    border-radius: 10px;
+    transition:
+      background-color 160ms,
+      color 160ms;
+  }
+  .picker :global(.day span) {
+    aspect-ratio: 1;
+    height: 100%;
+    min-height: 0;
+    background: var(--color-white);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .picker :global(.slot span) {
+    background: var(--color-white);
+    font-variant-numeric: tabular-nums;
+    box-shadow: inset 0 0 0 1px var(--color-field);
+    font-size: 0.9375rem;
+  }
+  .picker :global(.day input:disabled + span) {
+    background: none;
+    color: var(--color-muted);
+    font-weight: 400;
+    opacity: 0.55;
+  }
+  /* Días con horas: contorno field (3.59 sobre white, 3.31 sobre fog) para que se vean como opciones. */
+  .picker :global(.day input:not(:disabled) + span) {
+    box-shadow: inset 0 0 0 1px var(--color-field);
+  }
+  .picker :global(.day input:not(:disabled):hover + span),
+  .picker :global(.slot input:hover + span) {
+    box-shadow: inset 0 0 0 1px var(--color-navy);
+  }
+  /* Seleccionado: azul (4.83 frente al blanco sin seleccionar) y cifra en negrita. */
+  .picker :global(.day input:checked + span),
+  .picker :global(.slot input:checked + span) {
+    background: var(--color-blue);
+    color: var(--color-white);
+    font-weight: 700;
+    box-shadow: 0 8px 16px -12px var(--color-navy);
+  }
+  .picker :global(.day input:focus-visible + span),
+  .picker :global(.slot input:focus-visible + span) {
+    outline: 2px solid var(--color-blue-ink);
+    outline-offset: 2px;
+  }
+  .summary {
+    display: flex;
+    gap: 0.625rem;
+    align-items: flex-start;
+    padding: 1rem 1.125rem;
+    border-radius: var(--radius-md);
+    background: var(--color-tint);
+  }
+  .summary[hidden] {
+    display: none;
+  }
+  .summary :global(.icon) {
+    margin-top: 0.15em;
+    flex-shrink: 0;
+  }
+  .honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .submit {
+    position: relative;
+  }
+  .submit-icon {
+    display: none;
+  }
+  .submit[data-state='sending'] .submit-icon {
+    display: inline-grid;
+  }
+  .submit :global(.spin) {
+    animation: spin 900ms linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .verify {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1.25rem;
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .verify[hidden] {
+    display: none;
+  }
+  .verify-code {
+    max-width: 12rem;
+    font-size: 1.375rem;
+    letter-spacing: 0.3em;
+    font-variant-numeric: tabular-nums;
+  }
+  .status {
+    display: flex;
+    gap: 0.625rem;
+    align-items: flex-start;
+    padding: 1rem 1.125rem;
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    line-height: 1.5;
+  }
+  .status {
+    scroll-margin-block: 5rem;
+  }
+  .status[data-kind='none'] {
+    /* Vacío pero presente para que aria-live funcione: fuera del flujo (como sr-only), así no suma
+       una fila ni un hueco al área del botón. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+    box-shadow: none;
+    background: none;
+  }
+  .status-icon > span {
+    display: none;
+  }
+  .status-icon :global(.icon) {
+    margin-top: 0.15em;
+  }
+  .status[data-kind='error'] [data-icon='error'],
+  .status[data-kind='offline'] [data-icon='offline'] {
+    display: inline-flex;
+  }
+  .status[data-kind='error'],
+  .status[data-kind='offline'] {
+    color: var(--color-danger);
+    background: var(--color-danger-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-danger) 30%, transparent);
+    animation: rise 280ms var(--ease-out-quart);
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+</style>
