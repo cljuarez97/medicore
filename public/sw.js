@@ -1,10 +1,12 @@
 // Service worker de MEDICORE · Dr. Roger Cahuec. Sube VERSION al cambiar PRECACHE para invalidar cachés viejas.
-const VERSION = 'v2';
+const VERSION = 'v3';
+// Las webs de las clínicas comparten el dominio cljuarez97.github.io y con él la caché: cada una usa su prefijo.
+const SITE = 'medicore';
 const BASE = '/medicore/';
-const PAGES = `pages-${VERSION}`;
-const ASSETS = `assets-${VERSION}`;
-const IMAGES = `images-${VERSION}`;
-const FONTS = `fonts-${VERSION}`; // aparte de las fotos: el límite de imágenes no debe expulsarlas
+const PAGES = `${SITE}-pages-${VERSION}`;
+const ASSETS = `${SITE}-assets-${VERSION}`;
+const IMAGES = `${SITE}-images-${VERSION}`;
+const FONTS = `${SITE}-fonts-${VERSION}`; // aparte de las fotos: el límite de imágenes no debe expulsarlas
 const OFFLINE_URL = `${BASE}offline/`;
 const PRECACHE = [BASE, OFFLINE_URL, `${BASE}manifest.webmanifest`, `${BASE}icon-192.png`];
 const MAX_IMAGES = 40;
@@ -26,10 +28,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => !keep.has(k) && isOwnOrLegacy(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
+
+// Solo borra sus cachés viejas y las de antes del prefijo, nunca las de otra clínica.
+function isOwnOrLegacy(key) {
+  return key.startsWith(`${SITE}-`) || /^(pages|assets|images|fonts)-v\d+$/.test(key);
+}
 
 async function trimCache(name, max) {
   const cache = await caches.open(name);
