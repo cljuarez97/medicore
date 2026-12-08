@@ -41,5 +41,5 @@ control. Los debe escribir o aprobar el médico.
 ## Cuentas
 
 - [ ] Umami: crear la cuenta y pegar `src` y `websiteId` en `site.analytics`
-- [ ] Dominio propio (quita `/medicore-landing` de la dirección; cambia `site` y `base`)
+- [ ] Dominio propio (quita `/medicore` de la dirección; cambia `site` y `base`)
 - [ ] Search Console y Perfil de Empresa de Google del consultorio (ver `docs/seo-geo.md`)

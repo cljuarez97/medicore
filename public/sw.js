@@ -1,6 +1,6 @@
 // Service worker de MEDICORE · Dr. Roger Cahuec. Sube VERSION al cambiar PRECACHE para invalidar cachés viejas.
 const VERSION = 'v2';
-const BASE = '/medicore-landing/';
+const BASE = '/medicore/';
 const PAGES = `pages-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const IMAGES = `images-${VERSION}`;

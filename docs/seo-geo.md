@@ -21,7 +21,7 @@ Actualiza `CONTENT_UPDATED` en `src/lib/schema.ts` y `lastmod` en `astro.config.
 
 ## Limitaciones de la dirección actual
 
-- `robots.txt` solo funciona en la raíz del dominio. En `github.io/medicore-landing/` no se lee; sin él, todo se
+- `robots.txt` solo funciona en la raíz del dominio. En `github.io/medicore/` no se lee; sin él, todo se
   puede rastrear, incluidos ChatGPT y otros rastreadores. `public/robots.txt` queda listo para una dirección propia.
 - Una dirección propia da más confianza y conserva el posicionamiento si luego cambias de hosting. Al mudarla:
   cambia `site` y `base`, redirige lo antiguo y crea una propiedad nueva en Search Console.

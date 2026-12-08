@@ -1,10 +1,10 @@
-# medicore-landing
+# medicore
 
 Sitio de MEDICORE · Dr. Roger Cahuec (nombre corto «MEDICORE»): medicina general en San Cristóbal Verapaz, Alta Verapaz, Guatemala. Astro estático multipágina con experiencia tipo app (ClientRouter + barra inferior en móvil) y PWA. Las citas las recibe Bichitech, el sistema de gestión del consultorio (clínica `dr-roger-cahuec`).
 
 ## Stack
 
-- Astro 7 (`output` estático), `base: '/medicore-landing'`, `trailingSlash: 'always'`, `@astrojs/sitemap` (excluye `offline` y `404`).
+- Astro 7 (`output` estático), `base: '/medicore'`, `trailingSlash: 'always'`, `@astrojs/sitemap` (excluye `offline` y `404`).
 - Tailwind CSS 4 vía `@tailwindcss/vite`. Tokens en `src/styles/global.css` (`@theme`); los colores por defecto de Tailwind están desactivados: usa solo tokens. Los contrastes calculados de cada pareja están en la cabecera del CSS.
   - Marca (clínica, sobria, azul): `navy` #173C52 (titulares, sección oscura, botón claro), `navy-deep` (pie de página), `blue` #287A9B (botón principal, iconos, acentos; como texto solo ≥24px o en blanco/gris claro), `blue-ink` (enlaces, versalitas, foco sobre claro), `sky` (acento y foco sobre oscuro; nunca texto sobre claro).
   - Neutros: `white`, `fog` #F3F6F8 (fondo), `tint` (banda azul muy claro), `ink` (texto), `muted`, `field` (bordes de campos, ≥3:1), `mist` (secundario sobre oscuro), `line`.
@@ -26,7 +26,7 @@ Sitio de MEDICORE · Dr. Roger Cahuec (nombre corto «MEDICORE»): medicina gene
 - `src/components/`: `SiteHeader` (nav ≥1024px), `BottomNav` (<1024px, `transition:persist`), `WhatsAppFab` (solo ≥1024px), `SiteFooter` (con «Sitio desarrollado por Bichitech» y su logo), `ServiceShowcase` (destacado + lista numerada con `transition:name`), `FramedPicture` (foto con esquinas suaves), `FaqList` (`<details>` animado), `Marker` (filete con punto), `Wordmark`, `CtaBand`, `Rich`, `Icon`, `PwaHead`.
 - `src/pages/`: `/`, `/servicios/`, `/servicios/[slug]/`, `/visitanos/`, `/agendar/` (calendario de horas libres + solicitud: `src/scripts/booking-page.ts`, `src/scripts/booking.ts`, `src/lib/appointments.ts`; junto al formulario, «Reservas gestionadas con Bichitech»), `/privacidad/` (borrador pendiente de revisión legal), `/offline/` (lo precachea `public/sw.js`), `404`, `llms.txt`.
 - `src/lib/`: `url.ts` (`href()` respeta `BASE_URL`; úsalo en todo enlace interno), `pending.ts`, `schema.ts` (JSON-LD), `transitions.ts` (animación de página), `csp.mjs`.
-- Reservas: con `PUBLIC_BOOKING_API` (p. ej. `https://app…/api/public/dr-roger-cahuec`) en el entorno del build, `src/lib/appointments.ts` usa la API pública de Bichitech y `astro.config.mjs` añade su origen a `connect-src`; sin ella, el calendario muestra el error y ofrece WhatsApp. La web debe estar autorizada en Bichitech (panel de plataforma, «Webs autorizadas»). Paso 1 del formulario: los servicios de `bookableServices` (`content.ts`), con su nombre exacto en Bichitech; el id se pide a `/services` y las horas libres dependen del servicio elegido. `?tratamiento=<slug>` lo deja elegido. En local: config `medicore-landing` de `.claude/launch.json` de Bichitech (puerto 4324, API de la clínica `dr-roger-cahuec` en `localhost:8010`).
+- Reservas: con `PUBLIC_BOOKING_API` (p. ej. `https://app…/api/public/dr-roger-cahuec`) en el entorno del build, `src/lib/appointments.ts` usa la API pública de Bichitech y `astro.config.mjs` añade su origen a `connect-src`; sin ella, el calendario muestra el error y ofrece WhatsApp. La web debe estar autorizada en Bichitech (panel de plataforma, «Webs autorizadas»). Paso 1 del formulario: los servicios de `bookableServices` (`content.ts`), con su nombre exacto en Bichitech; el id se pide a `/services` y las horas libres dependen del servicio elegido. `?tratamiento=<slug>` lo deja elegido. En local: config `medicore` de `.claude/launch.json` de Bichitech (puerto 4324, API de la clínica `dr-roger-cahuec` en `localhost:8010`).
 - `public/`: favicons, manifest (`theme_color` #173C52, `background_color` #F3F6F8), `sw.js` (sube `VERSION` si cambias el precache), `bichitech-logo.webp` (logo blanco: ponlo sobre fondo oscuro).
 
 ## Reglas
@@ -42,7 +42,7 @@ Sitio de MEDICORE · Dr. Roger Cahuec (nombre corto «MEDICORE»): medicina gene
 
 ## Comandos
 
-- `pnpm dev` — servidor de desarrollo (http://localhost:4321/medicore-landing/; con la API local, config `medicore-landing` en el puerto 4324).
+- `pnpm dev` — servidor de desarrollo (http://localhost:4321/medicore/; con la API local, config `medicore` en el puerto 4324).
 - `pnpm build` — build a `dist/`.
 - `pnpm preview` — sirve `dist/` (Astro 7 lo deja en segundo plano; detenlo con `pnpm astro preview stop`).
 - `pnpm test` — Vitest.

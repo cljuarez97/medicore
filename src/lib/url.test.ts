@@ -3,9 +3,9 @@ import { currentFor, isActive, routeOf, whatsappUrl, mapsUrl } from './url';
 
 describe('routeOf', () => {
   it('quita la base y normaliza la barra final', () => {
-    expect(routeOf('/medicore-landing/servicios/x', '/medicore-landing')).toBe('/servicios/x/');
-    expect(routeOf('/medicore-landing/', '/medicore-landing')).toBe('/');
-    expect(routeOf('/medicore-landing', '/medicore-landing')).toBe('/');
+    expect(routeOf('/medicore/servicios/x', '/medicore')).toBe('/servicios/x/');
+    expect(routeOf('/medicore/', '/medicore')).toBe('/');
+    expect(routeOf('/medicore', '/medicore')).toBe('/');
   });
 });
 
