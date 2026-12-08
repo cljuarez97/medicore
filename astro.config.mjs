@@ -11,7 +11,7 @@ const bookingApiOrigin = process.env.PUBLIC_BOOKING_API ? new URL(process.env.PU
 // `lastmod` del sitemap: actualízalo junto con CONTENT_UPDATED (src/lib/schema.ts) al cambiar textos.
 export default defineConfig({
   site: 'https://cljuarez97.github.io',
-  base: '/medicore-landing',
+  base: '/medicore',
   trailingSlash: 'always',
   integrations: [sitemap({ lastmod: new Date('2026-11-30'), filter: (page) => !/\/(offline|404)\/?$/.test(page) }), cspIntegration({ connect: bookingApiOrigin ? [bookingApiOrigin] : [] })],
   vite: {

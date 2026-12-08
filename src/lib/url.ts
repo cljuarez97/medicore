@@ -1,13 +1,13 @@
-// Enlaces internos que respetan `base` (GitHub Pages sirve el sitio en /medicore-landing/).
+// Enlaces internos que respetan `base` (GitHub Pages sirve el sitio en /medicore/).
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
-/** `href('/servicios/')` → `/medicore-landing/servicios/`. */
+/** `href('/servicios/')` → `/medicore/servicios/`. */
 export function href(path: string): string {
   if (/^(https?:|mailto:|tel:|#)/.test(path)) return path;
   return `${BASE}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-/** Ruta sin `base`, con barra final: `/medicore-landing/servicios/x/` → `/servicios/x/`. */
+/** Ruta sin `base`, con barra final: `/medicore/servicios/x/` → `/servicios/x/`. */
 export function routeOf(pathname: string, base: string = BASE): string {
   let p = pathname.startsWith(base) ? pathname.slice(base.length) : pathname;
   if (!p.startsWith('/')) p = `/${p}`;
