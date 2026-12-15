@@ -25,6 +25,8 @@ jobs:
           node-version: 22
         env:
           PUBLIC_BOOKING_API: ${{ vars.PUBLIC_BOOKING_API }}
+          # Clave de sitio de Turnstile (opcional): con ella se resuelve el desafío antes de pedir el código.
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.PUBLIC_TURNSTILE_SITE_KEY }}
 
   deploy:
     needs: build

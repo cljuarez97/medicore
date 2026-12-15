@@ -17,8 +17,10 @@ import {
   type Availability,
   type Backend,
   type BookableService,
+  type RequestResult,
 } from '../lib/appointments';
 import { track } from '../lib/analytics';
+import { createChallenge } from '../lib/turnstile';
 import { whatsappUrl } from '../lib/url';
 import { isBot, normalizePhone, validateBooking, type BookingFields, type FieldError } from './booking';
 
@@ -32,7 +34,8 @@ type Messages = {
   slotTaken: string;
   rateLimited: string;
   offline: string;
-  verify: { sent: string; submit: string; checking: string; resent: string; wrong: string; format: string; sendFailed: string };
+  verify: { sent: string; submit: string; checking: string; resent: string; wrong: string; format: string; sendFailed: string; human: string };
+  turnstileSiteKey: string;
   loading: string;
   loadError: string;
   empty: string;
@@ -419,14 +422,28 @@ function setup(form: HTMLFormElement) {
     label.textContent = text;
   };
 
+  // Cada token de Turnstile sirve una vez: se pide uno nuevo con cada código.
+  const challenge = msg.turnstileSiteKey ? createChallenge({ siteKey: msg.turnstileSiteKey, container: q('[data-turnstile]') }) : null;
+
   const startVerification = async (again = false) => {
     if (!pending) return;
-    const sent = await requestCode(pending.backend, pending.payload.phone);
+    // Ocupado mientras dura el desafío: si Cloudflare pide un clic, otro envío no debe empezar otro flujo.
+    busy(true, msg.sending);
+    const captcha = challenge ? await challenge() : null;
+    const sent: RequestResult =
+      challenge && captcha === null ? { ok: false, error: 'captcha' } : await requestCode(pending.backend, pending.payload.phone, captcha);
+    busy(false, msg.submit);
     if (!sent.ok) {
       closeVerify();
       setStatus(
         sent.error === 'offline' ? 'offline' : 'error',
-        sent.error === 'offline' ? msg.offline : sent.error === 'rate_limited' ? msg.rateLimited : msg.verify.sendFailed,
+        sent.error === 'offline'
+          ? msg.offline
+          : sent.error === 'rate_limited'
+            ? msg.rateLimited
+            : sent.error === 'captcha'
+              ? msg.verify.human
+              : msg.verify.sendFailed,
       );
       status.scrollIntoView({ block: 'nearest' });
       return;

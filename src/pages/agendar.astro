@@ -42,7 +42,10 @@ const messages = {
     wrong: f.verifyWrong,
     format: f.verifyFormat,
     sendFailed: f.verifySendFailed,
+    human: f.verifyHuman,
   },
+  // Turnstile antes de pedir el código (Bichitech lo exige si el servidor tiene su clave).
+  turnstileSiteKey: import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? '',
   loading: p.loading,
   loadError: p.loadError,
   empty: p.empty,
@@ -234,6 +237,7 @@ const messages = {
 
         <!-- El aviso va dentro del área del botón: vacío no suma un hueco más del grid del formulario,
              y sigue en el DOM para que aria-live anuncie el error. -->
+        <div class="turnstile" data-turnstile hidden></div>
         <div class="grid gap-4" data-submit-area>
           <div role="status" aria-live="polite" class="status" data-status data-kind="none">
             <span class="status-icon" aria-hidden="true">
@@ -671,6 +675,10 @@ const messages = {
     to {
       transform: rotate(360deg);
     }
+  }
+  /* Turnstile: oculto salvo cuando Cloudflare pide un clic (lo destapa src/lib/turnstile.ts). */
+  .turnstile[hidden] {
+    display: none;
   }
   .verify {
     display: grid;
