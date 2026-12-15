@@ -109,10 +109,21 @@ describe('requestAppointment', () => {
 describe('confirmación del teléfono por WhatsApp', () => {
   it('pide el código a Bichitech', async () => {
     const fetchImpl = vi.fn(async () => json({ ok: true, expires_in: 600 }));
-    expect(await requestCode(bichitech, '55551234', fetchImpl)).toEqual({ ok: true });
+    expect(await requestCode(bichitech, '55551234', null, fetchImpl)).toEqual({ ok: true });
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://app.test/api/public/dr-roger-cahuec/verifications');
     expect(JSON.parse(String(init.body))).toEqual({ phone: '55551234' });
+  });
+
+  it('manda el token de Turnstile con la petición del código', async () => {
+    const fetchImpl = vi.fn(async () => json({ ok: true, expires_in: 600 }));
+    await requestCode(bichitech, '55551234', 'token-turnstile', fetchImpl);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ phone: '55551234', captcha: 'token-turnstile' });
+    expect(await requestCode(bichitech, '55551234', 'malo', async () => json({ ok: false, error: 'captcha' }, false))).toEqual({
+      ok: false,
+      error: 'captcha',
+    });
   });
 
   it('cambia el código por el comprobante y lo manda con la solicitud', async () => {
@@ -135,7 +146,7 @@ describe('confirmación del teléfono por WhatsApp', () => {
       ok: false,
       error: 'invalid_code',
     });
-    expect(await requestCode(bichitech, '55551234', async () => json({ ok: false, error: 'send_failed' }, false))).toEqual({
+    expect(await requestCode(bichitech, '55551234', null, async () => json({ ok: false, error: 'send_failed' }, false))).toEqual({
       ok: false,
       error: 'send_failed',
     });
